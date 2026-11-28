@@ -2,10 +2,6 @@
 
 **Test data:**  4dgs (Volume Video) data.
 
-## File
-
-- **WanJiangDance ply sequence** — shared via the links below.
-
 ## Copyright and terms of use（版权声明与使用条款）
 
 Copyright in the **WanJiangDance** ply sequence and related files linked on this page (the “Data”) is owned by **MaLanShan Audio & Video Laboratory（马栏山音视频实验室）**. The Data is provided **only** so that you can test, verify, and academically evaluate 3D / 4D Gaussian Splatting rendering. Downloading, copying, or using the Data means you accept the terms below. These terms apply to the Data only. They do not change the license of the renderer source code.
@@ -60,6 +56,10 @@ The Data is provided “as is”, without warranty of any kind, including non-in
 
 © MaLanShan Audio & Video Laboratory. All rights reserved.  
 © 马栏山音视频实验室。保留所有权利。
+
+## File
+
+- **WanJiangDance ply sequence** — shared via the links below.
 
 ## Baidu Netdisk（百度网盘）
 
