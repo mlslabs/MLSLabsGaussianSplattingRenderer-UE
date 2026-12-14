@@ -1,6 +1,7 @@
 {
 	"OutputFiles": [
-		"Module.MLSLabsRenderer.cpp.obj",
+		"Module.MLSLabsRenderer.1.cpp.obj",
+		"Module.MLSLabsRenderer.2.cpp.obj",
 		"AnimatableGaussianSplattingActor.cpp.obj",
 		"AnimatableGaussianSplattingComponent.cpp.obj",
 		"EmbeddedLogo.cpp.obj",

@@ -1,0 +1,331 @@
+// Desktop uint/uint specialization of Thomas Smith's GPUSorting DeviceRadixSort:
+// GPUSortingD3D12/Shaders/{DeviceRadixSort,SortCommon}.hlsl
+// https://github.com/b0nes164/GPUSorting
+// SPDX-License-Identifier: MIT
+/*
+Copyright (c) 2024 Thomas Smith
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+
+#include "/Plugin/MLSLabsRenderer/Private/MLSLabsSplatTileCommon.ush"
+
+// Each pass sorts one byte, ascending and stable. The indirect args already
+// dispatch one X group per 4096 *valid* elements (visible splats or tile pairs).
+// Scan is direct, one X group per digit. Mix neither scratch layout nor stages
+// with the partition-major reference sort. Clear GlobalHistogram once per sort.
+#define DRS_GROUP 256u
+#define DRS_ROWS (RS_PARTITION / DRS_GROUP)
+#define DRS_UP_GROUP 128u
+
+StructuredBuffer<uint> Meta;
+StructuredBuffer<uint> KeysIn;
+StructuredBuffer<uint> ValuesIn;
+StructuredBuffer<uint> PartitionHistogram;
+StructuredBuffer<uint> GlobalHistogram;
+RWStructuredBuffer<uint> RWPartitionHistogram;
+RWStructuredBuffer<uint> RWGlobalHistogram;
+RWStructuredBuffer<uint> RWKeysOut;
+RWStructuredBuffer<uint> RWValuesOut;
+uint CountIndex;
+uint RadixShift;
+uint RadixPass;
+
+uint DeviceDigit(uint Key)
+{
+	return (Key >> RadixShift) & 255u;
+}
+
+uint PartitionCount(uint Count)
+{
+	return (Count + RS_PARTITION - 1u) / RS_PARTITION;
+}
+
+// Two histograms, 64 threads feeding each as in DeviceRadixSort's upsweep.
+groupshared uint GUpsweep[2u * RS_RADIX];
+
+[numthreads(DRS_UP_GROUP, 1, 1)]
+void DeviceRadixUpsweepCS(uint3 Group : SV_GroupID, uint T : SV_GroupIndex)
+{
+	const uint Count = Meta[CountIndex];
+	const uint Start = Group.x * RS_PARTITION;
+	if (Start >= Count)
+		return;
+
+	for (uint H = T; H < 2u * RS_RADIX; H += DRS_UP_GROUP)
+		GUpsweep[H] = 0u;
+	GroupMemoryBarrierWithGroupSync();
+
+	const uint Bank = (T / 64u) * RS_RADIX;
+	const uint End = min(Start + RS_PARTITION, Count);
+	for (uint I = Start + T; I < End; I += DRS_UP_GROUP)
+	{
+		const uint D = DeviceDigit(KeysIn[I]);
+		// In particular, high tile-id bytes are frequently identical.
+		if (WaveActiveAllEqual(D))
+		{
+			const uint N = WaveActiveCountBits(true);
+			if (WaveIsFirstLane())
+				InterlockedAdd(GUpsweep[Bank + D], N);
+		}
+		else
+		{
+			InterlockedAdd(GUpsweep[Bank + D], 1u);
+		}
+	}
+	GroupMemoryBarrierWithGroupSync();
+
+	const uint Parts = PartitionCount(Count);
+	for (uint D = T; D < RS_RADIX; D += DRS_UP_GROUP)
+	{
+		const uint N = GUpsweep[D] + GUpsweep[D + RS_RADIX];
+		RWPartitionHistogram[D * Parts + Group.x] = N;
+		if (N != 0u)
+			InterlockedAdd(RWGlobalHistogram[RadixPass * RS_RADIX + D], N);
+	}
+}
+
+// A hardware wave's SV_GroupIndex / lane mapping is not specified in SM6.
+// Reserve an ordinal and a contiguous logical span per wave, in one atomic.
+// Low 16 bits count threads, high 16 bits count waves (both <= 256).
+groupshared uint GWaveTickets;
+groupshared uint GWaveTotals[DRS_GROUP];
+groupshared uint GGroupTotal;
+
+struct FDeviceWave
+{
+	uint Ordinal;
+	uint First;
+	uint Lane;   // Compact index among active lanes.
+	uint Width;  // Actual active lanes, including in an incomplete wave.
+};
+
+FDeviceWave ReserveDeviceWave(uint T)
+{
+	if (T == 0u)
+		GWaveTickets = 0u;
+	GroupMemoryBarrierWithGroupSync();
+	FDeviceWave W;
+	W.Width = WaveActiveCountBits(true);
+	W.Lane = WavePrefixCountBits(true);
+	uint Ticket = 0u;
+	if (WaveIsFirstLane())
+		InterlockedAdd(GWaveTickets, (1u << 16u) + W.Width, Ticket);
+	Ticket = WaveReadLaneFirst(Ticket);
+	W.Ordinal = Ticket >> 16u;
+	W.First = Ticket & 65535u;
+	GroupMemoryBarrierWithGroupSync();
+	return W;
+}
+
+// V is for logical index W.First + W.Lane. The first wave scans only the
+// wave totals (normally 4 or 8), not all 256 items. Works for a partial wave.
+uint DeviceExclusiveScan(FDeviceWave W, uint V, out uint Total)
+{
+	const uint LanePrefix = WavePrefixSum(V);
+	const uint WaveTotal = WaveActiveSum(V);
+	if (WaveIsFirstLane())
+		GWaveTotals[W.Ordinal] = WaveTotal;
+	GroupMemoryBarrierWithGroupSync();
+	if (W.Ordinal == 0u)
+	{
+		uint Carry = 0u;
+		const uint NumWaves = GWaveTickets >> 16u;
+		for (uint Base = 0u; Base < NumWaves; Base += W.Width)
+		{
+			const uint I = Base + W.Lane;
+			const uint N = I < NumWaves ? GWaveTotals[I] : 0u;
+			const uint Prefix = WavePrefixSum(N);
+			if (I < NumWaves)
+				GWaveTotals[I] = Carry + Prefix;
+			Carry += WaveActiveSum(N);
+		}
+		if (WaveIsFirstLane())
+			GGroupTotal = Carry;
+	}
+	GroupMemoryBarrierWithGroupSync();
+	Total = GGroupTotal;
+	const uint Result = GWaveTotals[W.Ordinal] + LanePrefix;
+	// All readers must finish before the next scan can reuse the scratch.
+	GroupMemoryBarrierWithGroupSync();
+	return Result;
+}
+
+[numthreads(DRS_GROUP, 1, 1)]
+void DeviceRadixScanCS(uint3 Group : SV_GroupID, uint T : SV_GroupIndex)
+{
+	const uint Parts = PartitionCount(Meta[CountIndex]);
+	if (Parts == 0u)
+		return;
+	const FDeviceWave W = ReserveDeviceWave(T);
+	const uint Index = W.First + W.Lane;
+	const uint D = Group.x;
+	if (D == 0u)
+	{
+		const uint I = RadixPass * RS_RADIX + Index;
+		uint Unused;
+		const uint Prefix = DeviceExclusiveScan(W, RWGlobalHistogram[I], Unused);
+		RWGlobalHistogram[I] = Prefix;
+	}
+	uint Carry = 0u;
+	for (uint Base = 0u; Base < Parts; Base += DRS_GROUP)
+	{
+		const uint P = Base + Index;
+		uint V = 0u;
+		if (P < Parts)
+			V = RWPartitionHistogram[D * Parts + P];
+		uint Total;
+		const uint Prefix = DeviceExclusiveScan(W, V, Total);
+		if (P < Parts)
+			RWPartitionHistogram[D * Parts + P] = Carry + Prefix;
+		Carry += Total;
+	}
+}
+
+// GPUSorting's wave multisplit, histogram reduction and two LDS transposes.
+// The same LDS is reused for wave histograms, ordered keys, then payloads.
+groupshared uint GScatter[RS_PARTITION];
+groupshared uint GDigitBase[RS_RADIX];
+
+[numthreads(DRS_GROUP, 1, 1)]
+void DeviceRadixDownsweepCS(uint3 Group : SV_GroupID, uint T : SV_GroupIndex)
+{
+	const uint Count = Meta[CountIndex];
+	const uint Start = Group.x * RS_PARTITION;
+	if (Start >= Count)
+		return;
+	const uint Length = min(Count - Start, RS_PARTITION);
+	const uint Parts = PartitionCount(Count);
+	const FDeviceWave W = ReserveDeviceWave(T);
+
+	// Use a 32-lane ballot word as a bank, even on wave64/128 hardware.
+	// The input interval for each bank follows its wave reservation and then
+	// its ballot-word ordinal. Thus scheduling order can never break ties.
+	const uint HWLane = WaveGetLaneIndex();
+	const uint Word = HWLane >> 5u;
+	const uint Words = (WaveGetLaneCount() + 31u) / 32u;
+	const uint BankCount = (GWaveTickets >> 16u) * Words;
+	const uint Bank = W.Ordinal * Words + Word;
+	const uint Active = WaveActiveBallot(true)[Word];
+	const uint Earlier = (1u << (HWLane & 31u)) - 1u;
+	const uint BankLane = countbits(Active & Earlier);
+	const uint BankWidth = countbits(Active);
+	const uint First = (W.First + W.Lane - BankLane) * DRS_ROWS + BankLane;
+
+	// 32-128 wide, fully occupied waves need just eight banks. If a legal
+	// but unusually sparse wave layout cannot fit the LDS bank histograms,
+	// one thread per digit walks the partition in order; no dropped work.
+	if (BankCount > RS_PARTITION / RS_RADIX)
+	{
+		uint Dest = GlobalHistogram[RadixPass * RS_RADIX + T] + PartitionHistogram[T * Parts + Group.x];
+		for (uint I = 0u; I < Length; ++I)
+		{
+			const uint Key = KeysIn[Start + I];
+			if (DeviceDigit(Key) == T)
+			{
+				RWKeysOut[Dest] = Key;
+				RWValuesOut[Dest++] = ValuesIn[Start + I];
+			}
+		}
+		return;
+	}
+
+	for (uint H = T; H < BankCount * RS_RADIX; H += DRS_GROUP)
+		GScatter[H] = 0u;
+	GroupMemoryBarrierWithGroupSync();
+
+	uint Keys[DRS_ROWS];
+	uint Ranks[DRS_ROWS];
+	[unroll] for (uint R = 0u; R < DRS_ROWS; ++R)
+	{
+		const uint I = First + R * BankWidth;
+		// Dummy digit 255 goes *after* every real entry of that digit,
+		// including UINT_MAX; it never contributes to a device histogram.
+		uint Key = 0xffffffffu;
+		if (I < Length)
+			Key = KeysIn[Start + I];
+		Keys[R] = Key;
+		const uint D = DeviceDigit(Key);
+		uint Peers = Active;
+		[unroll] for (uint Bit = 0u; Bit < 8u; ++Bit)
+		{
+			const bool Set = (D & (1u << Bit)) != 0u;
+			const uint Ballot = WaveActiveBallot(Set)[Word];
+			Peers &= Set ? Ballot : ~Ballot;
+		}
+		const uint Pred = countbits(Peers & Earlier);
+		uint PriorRows = 0u;
+		if (Pred == 0u)
+			InterlockedAdd(GScatter[Bank * RS_RADIX + D], countbits(Peers), PriorRows);
+		Ranks[R] = WaveReadLaneAt(PriorRows, (Word << 5u) + firstbitlow(Peers)) + Pred;
+	}
+	GroupMemoryBarrierWithGroupSync();
+
+	// Scan earlier banks of the same digit, then earlier digits in this partition.
+	const uint Digit = W.First + W.Lane;
+	uint Freq = 0u;
+	for (uint B = 0u; B < BankCount; ++B)
+	{
+		const uint I = B * RS_RADIX + Digit;
+		const uint N = GScatter[I];
+		GScatter[I] = Freq;
+		Freq += N;
+	}
+	uint Unused;
+	const uint LocalBase = DeviceExclusiveScan(W, Freq, Unused);
+	GDigitBase[Digit] = LocalBase;
+	GroupMemoryBarrierWithGroupSync();
+	[unroll] for (uint J = 0u; J < DRS_ROWS; ++J)
+	{
+		const uint D = DeviceDigit(Keys[J]);
+		Ranks[J] += GScatter[Bank * RS_RADIX + D] + GDigitBase[D];
+	}
+	GroupMemoryBarrierWithGroupSync();
+	// Unsigned modular difference: global position = adjustment + local index.
+	GDigitBase[Digit] = GlobalHistogram[RadixPass * RS_RADIX + Digit]
+		+ PartitionHistogram[Digit * Parts + Group.x] - LocalBase;
+	[unroll] for (uint K = 0u; K < DRS_ROWS; ++K)
+		GScatter[Ranks[K]] = Keys[K];
+	GroupMemoryBarrierWithGroupSync();
+
+	uint Destinations[DRS_ROWS];
+	[unroll] for (uint K = 0u; K < DRS_ROWS; ++K)
+	{
+		const uint I = T + K * DRS_GROUP;
+		const uint Key = GScatter[I];
+		Destinations[K] = GDigitBase[DeviceDigit(Key)] + I;
+		if (I < Length)
+			RWKeysOut[Destinations[K]] = Key;
+	}
+	GroupMemoryBarrierWithGroupSync();
+
+	[unroll] for (uint K = 0u; K < DRS_ROWS; ++K)
+	{
+		const uint I = First + K * BankWidth;
+		if (I < Length)
+			GScatter[Ranks[K]] = ValuesIn[Start + I];
+	}
+	GroupMemoryBarrierWithGroupSync();
+	[unroll] for (uint K = 0u; K < DRS_ROWS; ++K)
+	{
+		const uint I = T + K * DRS_GROUP;
+		if (I < Length)
+			RWValuesOut[Destinations[K]] = GScatter[I];
+	}
+}

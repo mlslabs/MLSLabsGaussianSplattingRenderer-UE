@@ -41,7 +41,12 @@ void RadixUpsweepCS(uint3 GroupId : SV_GroupID, uint GroupIndex : SV_GroupIndex)
 	if (GroupIndex < RS_RADIX)
 	{
 		uint Count = GHistogram[GroupIndex];
+#if MLSLABS_SPLAT_MOBILE
+		uint PartitionCount = (ElementCount + RS_PARTITION - 1u) / RS_PARTITION;
+		RWPartitionHistogram[RadixPartitionHistogramIndex(GroupId.x, GroupIndex, PartitionCount)] = Count;
+#else
 		RWPartitionHistogram[RS_RADIX * GroupId.x + GroupIndex] = Count;
+#endif
 		if (Count > 0u)
 		{
 			InterlockedAdd(RWGlobalHistogram[RS_RADIX * RadixPass + GroupIndex], Count);

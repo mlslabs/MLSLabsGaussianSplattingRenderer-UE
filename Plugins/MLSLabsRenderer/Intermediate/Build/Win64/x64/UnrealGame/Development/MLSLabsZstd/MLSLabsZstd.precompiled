@@ -1,0 +1,16 @@
+{
+	"OutputFiles": [
+		"MLSLabsZstdDecode.cpp.obj",
+		"MLSLabsZstdModule.cpp.obj",
+		"debug.c.obj",
+		"entropy_common.c.obj",
+		"error_private.c.obj",
+		"fse_decompress.c.obj",
+		"xxhash.c.obj",
+		"zstd_common.c.obj",
+		"huf_decompress.c.obj",
+		"zstd_ddict.c.obj",
+		"zstd_decompress.c.obj",
+		"zstd_decompress_block.c.obj"
+	]
+}

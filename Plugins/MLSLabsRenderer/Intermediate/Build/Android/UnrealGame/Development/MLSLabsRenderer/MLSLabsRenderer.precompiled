@@ -1,9 +1,13 @@
 {
 	"OutputFiles": [
-		"..\\..\\..\\a\\UnrealGame\\Development\\MLSLabsRenderer\\Module.MLSLabsRenderer.cpp.o",
-		"..\\..\\..\\a\\UnrealGame\\Development\\MLSLabsRenderer\\Module.MLSLabsRenderer.cpp.o",
-		"..\\..\\..\\x\\UnrealGame\\Development\\MLSLabsRenderer\\Module.MLSLabsRenderer.cpp.o",
-		"..\\..\\..\\x\\UnrealGame\\Development\\MLSLabsRenderer\\Module.MLSLabsRenderer.cpp.o",
+		"..\\..\\..\\a\\UnrealGame\\Development\\MLSLabsRenderer\\Module.MLSLabsRenderer.1.cpp.o",
+		"..\\..\\..\\a\\UnrealGame\\Development\\MLSLabsRenderer\\Module.MLSLabsRenderer.2.cpp.o",
+		"..\\..\\..\\a\\UnrealGame\\Development\\MLSLabsRenderer\\Module.MLSLabsRenderer.1.cpp.o",
+		"..\\..\\..\\a\\UnrealGame\\Development\\MLSLabsRenderer\\Module.MLSLabsRenderer.2.cpp.o",
+		"..\\..\\..\\x\\UnrealGame\\Development\\MLSLabsRenderer\\Module.MLSLabsRenderer.1.cpp.o",
+		"..\\..\\..\\x\\UnrealGame\\Development\\MLSLabsRenderer\\Module.MLSLabsRenderer.2.cpp.o",
+		"..\\..\\..\\x\\UnrealGame\\Development\\MLSLabsRenderer\\Module.MLSLabsRenderer.1.cpp.o",
+		"..\\..\\..\\x\\UnrealGame\\Development\\MLSLabsRenderer\\Module.MLSLabsRenderer.2.cpp.o",
 		"..\\..\\..\\a\\UnrealGame\\Development\\MLSLabsRenderer\\AnimatableGaussianSplattingActor.cpp.o",
 		"..\\..\\..\\a\\UnrealGame\\Development\\MLSLabsRenderer\\AnimatableGaussianSplattingComponent.cpp.o",
 		"..\\..\\..\\a\\UnrealGame\\Development\\MLSLabsRenderer\\EmbeddedLogo.cpp.o",

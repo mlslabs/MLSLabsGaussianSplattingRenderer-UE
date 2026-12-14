@@ -24,8 +24,25 @@ MLSLABSRENDERER_API void FOnMlslabsPlaybackStateChanged_DelegateWrapper(const FM
 
 // ********** End Delegate FOnMlslabsPlaybackStateChanged ******************************************
 
+// ********** Begin Delegate FOnMlslabsLoadFailed **************************************************
+#define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_20_DELEGATE \
+MLSLABSRENDERER_API void FOnMlslabsLoadFailed_DelegateWrapper(const FMulticastScriptDelegate& OnMlslabsLoadFailed);
+
+
+// ********** End Delegate FOnMlslabsLoadFailed ****************************************************
+
 // ********** Begin Class AMLSLabsAniGaussianSplattingActor ****************************************
-#define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_24_RPC_WRAPPERS_NO_PURE_DECLS \
+#define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_25_RPC_WRAPPERS_NO_PURE_DECLS \
+	DECLARE_FUNCTION(execClearLoopRegion); \
+	DECLARE_FUNCTION(execSetLoopPointB); \
+	DECLARE_FUNCTION(execSetLoopPointA); \
+	DECLARE_FUNCTION(execGetDuration); \
+	DECLARE_FUNCTION(execGetCurrentTime); \
+	DECLARE_FUNCTION(execGetPlaybackRate); \
+	DECLARE_FUNCTION(execSetPlaybackRate); \
+	DECLARE_FUNCTION(execStepFrame); \
+	DECLARE_FUNCTION(execIsLooping); \
+	DECLARE_FUNCTION(execSetLooping); \
 	DECLARE_FUNCTION(execSeekToFrame); \
 	DECLARE_FUNCTION(execCanPlay); \
 	DECLARE_FUNCTION(execPause); \
@@ -36,7 +53,7 @@ MLSLABSRENDERER_API void FOnMlslabsPlaybackStateChanged_DelegateWrapper(const FM
 struct Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics;
 MLSLABSRENDERER_API UClass* Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_NoRegister();
 
-#define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_24_INCLASS_NO_PURE_DECLS \
+#define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_25_INCLASS_NO_PURE_DECLS \
 private: \
 	static void StaticRegisterNativesAMLSLabsAniGaussianSplattingActor(); \
 	friend struct ::Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics; \
@@ -47,7 +64,7 @@ public: \
 	DECLARE_SERIALIZER(AMLSLabsAniGaussianSplattingActor)
 
 
-#define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_24_ENHANCED_CONSTRUCTORS \
+#define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_25_ENHANCED_CONSTRUCTORS \
 	/** Deleted move- and copy-constructors, should never be used */ \
 	AMLSLabsAniGaussianSplattingActor(AMLSLabsAniGaussianSplattingActor&&) = delete; \
 	AMLSLabsAniGaussianSplattingActor(const AMLSLabsAniGaussianSplattingActor&) = delete; \
@@ -57,13 +74,13 @@ public: \
 	NO_API virtual ~AMLSLabsAniGaussianSplattingActor();
 
 
-#define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_21_PROLOG
-#define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_24_GENERATED_BODY \
+#define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_22_PROLOG
+#define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_25_GENERATED_BODY \
 PRAGMA_DISABLE_DEPRECATION_WARNINGS \
 public: \
-	FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_24_RPC_WRAPPERS_NO_PURE_DECLS \
-	FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_24_INCLASS_NO_PURE_DECLS \
-	FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_24_ENHANCED_CONSTRUCTORS \
+	FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_25_RPC_WRAPPERS_NO_PURE_DECLS \
+	FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_25_INCLASS_NO_PURE_DECLS \
+	FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_25_ENHANCED_CONSTRUCTORS \
 private: \
 PRAGMA_ENABLE_DEPRECATION_WARNINGS
 

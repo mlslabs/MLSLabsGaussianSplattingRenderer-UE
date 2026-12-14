@@ -57,7 +57,16 @@ void EmitPairs(FEllipseTiles E, uint Offset, uint End, uint Rank, uint Slot)
 		GetEllipseBandSpan(E, Band, Lo, Hi);
 		for (int Walk = Lo; Walk < Hi && Offset < End; ++Walk)
 		{
+#if MLSLABS_SPLAT_MOBILE && MLSLABS_PIXEL_CENTER_BINS
+			uint Edges = (Walk == E.T0.x ? 1u : 0u) | (Band == E.T0.y ? 2u : 0u)
+				| (Walk + 1 == E.T1.x ? 4u : 0u) | (Band + 1 == E.T1.y ? 8u : 0u);
+			// Stable Android radix passes inspect only tile bits; TileRaster skips Seq >= SplatCount.
+			// Keep the tile AND its original position, including in capacity-clipped walks.
+			uint PairRank = (Edges & E.MissEdges) != 0u ? SplatCount : Rank;
+			WritePair(Offset, GetEllipseTile(E, Band, Walk, TilesX), PairRank, PairRank);
+#else
 			WritePair(Offset, GetEllipseTile(E, Band, Walk, TilesX), Rank, Slot);
+#endif
 			++Offset;
 		}
 	}
@@ -94,8 +103,25 @@ void TileEmitCS(uint3 DispatchThreadId : SV_DispatchThreadID)
 		WritePadding(Offset, End, Seq, Seq);
 		return;
 	}
-	int4 Rect = UnpackTileRect(TileRects[Seq]);
+	uint2 PackedRect = TileRects[Seq];
+#if MLSLABS_PIXEL_CENTER_BINS
+	uint MissEdges = 0u;
+	if (TilesX <= PIXEL_EDGE_GRID_LIMIT)
+	{
+		MissEdges = (PackedRect.x >> PIXEL_EDGE_SHIFT) & 15u;
+		PackedRect.x &= ~(15u << PIXEL_EDGE_SHIFT);
+	}
+#if !RS_SORT_VALUES
+	// A full rank field has no invalid code; never let the sentinel spill into the tile id.
+	if (SplatCount > ((1u << RankBits) - 1u))
+		MissEdges = 0u;
+#endif
+#endif
+	int4 Rect = UnpackTileRect(PackedRect);
 	FEllipseTiles E = SetupEllipseTiles(Center, MajorPx, MinorPx, GetCutoffRadius2(Color.a), Rect.xy, Rect.zw);
+#if MLSLABS_PIXEL_CENTER_BINS
+	E.MissEdges = E.bTransposed ? ((MissEdges & 5u) << 1u) | ((MissEdges & 10u) >> 1u) : MissEdges;
+#endif
 	EmitPairs(E, Offset, End, Seq, Seq);
 }
 

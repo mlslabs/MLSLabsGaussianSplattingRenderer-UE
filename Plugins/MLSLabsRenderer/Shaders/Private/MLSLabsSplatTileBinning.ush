@@ -6,6 +6,10 @@
 
 #include "/Plugin/MLSLabsRenderer/Private/MLSLabsSplatTileCommon.ush"
 
+#ifndef MLSLABS_PIXEL_CENTER_BINS
+#define MLSLABS_PIXEL_CENTER_BINS 0
+#endif
+
 // x: [min.x | min.y << 16], y: [max.x | max.y << 16] in tiles, max exclusive.
 uint2 PackTileRect(int2 T0, int2 T1)
 {
@@ -27,6 +31,9 @@ struct FEllipseTiles
 	int2 T1;
 	bool bTransposed;
 	bool bExact;
+#if MLSLABS_SPLAT_MOBILE && MLSLABS_PIXEL_CENTER_BINS
+	uint MissEdges; // walk-space xmin, ymin, xmax, ymax
+#endif
 };
 
 FEllipseTiles MakeEllipseTiles(float3 Conic, float2 Center, int2 T0, int2 T1, bool bExact)
@@ -38,6 +45,9 @@ FEllipseTiles MakeEllipseTiles(float3 Conic, float2 Center, int2 T0, int2 T1, bo
 	E.Center = E.bTransposed ? Center.yx : Center;
 	E.T0 = E.bTransposed ? T0.yx : T0;
 	E.T1 = E.bTransposed ? T1.yx : T1;
+#if MLSLABS_SPLAT_MOBILE && MLSLABS_PIXEL_CENTER_BINS
+	E.MissEdges = 0u;
+#endif
 	return E;
 }
 
@@ -91,6 +101,53 @@ uint CountEllipseTiles(FEllipseTiles E)
 StructuredBuffer<float4> ProjectedSplats;
 float2 RasterSize;
 
+#if MLSLABS_PIXEL_CENTER_BINS
+// Four otherwise unused bits of *min*.x for nonempty rects on grids <= 4096 tiles wide.
+// On wider grids neither side touches the original 16-bit coordinate.
+#define PIXEL_EDGE_GRID_LIMIT 4096u
+#define PIXEL_EDGE_SHIFT 12u
+
+// Prove misses against the actual raster payload, not the padded covariance used by the legacy
+// walk. Inv.xy / Inv.zw are its two fp32 rows; only color and opacity are packed to fp16.
+uint PixelCenterMissEdges(float2 Center, float4 Inv, uint HalfAlpha, int2 T0, int2 T1)
+{
+	float2 First = float2(T0 * int(TILE_SIZE)) + 0.5;
+	float2 Last = float2(T1 * int(TILE_SIZE)) - 0.5;
+	if (!AllFinite(Inv) || !AllFinite(Center.xyxy) || HalfAlpha > 0x3c00u
+		|| any(abs(Inv) > 8.0) || any(max(abs(First - Center), abs(Last - Center)) > 64.0))
+		return 0u;
+
+	// Any surviving raster sample is within this radius in (u,v). The hard bounds cover
+	// both the scalar cutoff and WaveCull's *inflated*, mask-tagged cutoff (alpha <= 1).
+	// For small opacities tighten using the pixel clip itself: for alpha <= 2,8,32 times
+	// clip, the Gaussian at these radii is < .74,.85,.76 times clip, respectively.
+	// The floored/remapped mode-0 weight is never larger than the unremapped Gaussian.
+	float Alpha = f16tof32(HalfAlpha);
+	float Clip = GetPixelMinAlpha();
+	float Radius = Alpha <= 2.0 * Clip ? 0.5 : Alpha <= 8.0 * Clip ? 0.75
+		: Alpha <= 32.0 * Clip ? 0.96875 : KernelMode == 1u ? 1.26 : 1.001;
+
+	// Lower bound |det(Inv)| even with product cancellation; ambiguous/singular cases stay live.
+	float P = Inv.x * Inv.w, Q = Inv.y * Inv.z;
+	float DetLo = abs(P - Q) - 1e-5 * (abs(P) + abs(Q));
+	if (DetLo < 1e-8)
+		return 0u;
+
+	// Cramer's rule + Cauchy-Schwarz: |dx| <= |(v_y,u_y)| * radius / |det|, likewise y.
+	// In the guarded fp32 domain |delta| <= 64, |inv| <= 8: the two-term dots, including
+	// PPT=2/4's block-base dot plus a one-pixel offset, have < .001 absolute error per
+	// component (intermediate magnitudes <= 1040). Inflate the radius for both components,
+	// the rounded R2, and round the cofactor length/division and pixel comparison outwards.
+	float2 Cof = sqrt(float2(dot(Inv.yw, Inv.yw), dot(Inv.xz, Inv.xz)));
+	float2 Extent = (Radius + 0.004) * (Cof * 1.00001 + 1e-12) / DetLo + 0.004;
+	float2 Nearest = floor(Center) + 0.5;
+	float2 MinD = abs(clamp(Nearest, First, First + float(TILE_SIZE - 1u)) - Center);
+	float2 MaxD = abs(clamp(Nearest, Last - float(TILE_SIZE - 1u), Last) - Center);
+	return (MinD.x > Extent.x ? 1u : 0u) | (MinD.y > Extent.y ? 2u : 0u)
+		| (MaxD.x > Extent.x ? 4u : 0u) | (MaxD.y > Extent.y ? 8u : 0u);
+}
+#endif
+
 // Rejects the degenerate slots Android/MLSLabsSplatTileProject.usf writes for culled splats.
 bool LoadTileSplat(uint Index, out float2 Center, out float2 MajorPx, out float2 MinorPx, out float4 Color)
 {
@@ -125,8 +182,8 @@ FEllipseTiles SetupEllipseTiles(float2 Center, float2 MajorPx, float2 MinorPx, f
 	float Sxy = MajorPx.x * MajorPx.y + MinorPx.x * MinorPx.y;
 	float Syy = MajorPx.y * MajorPx.y + MinorPx.y * MinorPx.y;
 	float Det = Sxx * Syy - Sxy * Sxy;
-	// Same 1.01 radius margin as the AABB.
-	float Scale = Det * R2 * 1.0201;
+	// SnugBox ellipse (perf-gs): the walk matches the opacity cutoff. 0.125% covers fp32 tile-edge error.
+	float Scale = Det * R2 * 1.0025;
 	bool bExact = Det > 1e-12 && Scale > 1e-12;
 	float3 Conic = bExact ? float3(Syy, -Sxy, Sxx) / Scale : float3(1.0, 0.0, 1.0);
 	return MakeEllipseTiles(Conic, Center, T0, T1, bExact);
