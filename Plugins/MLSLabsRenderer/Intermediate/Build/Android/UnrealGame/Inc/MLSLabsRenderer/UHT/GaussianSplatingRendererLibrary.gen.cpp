@@ -161,6 +161,53 @@ DEFINE_FUNCTION(UGaussianSplatingRendererLibrary::execGetMlslabsSplatFrameIndex)
 }
 // ********** End Class UGaussianSplatingRendererLibrary Function GetMlslabsSplatFrameIndex ********
 
+// ********** Begin Class UGaussianSplatingRendererLibrary Function GetMlslabsSplatPlaybackRate ****
+struct Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics
+{
+	struct GaussianSplatingRendererLibrary_eventGetMlslabsSplatPlaybackRate_Parms
+	{
+		int64 InNodeHashCode;
+		float ReturnValue;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "ModuleRelativePath", "Public/GaussianSplatingRendererLibrary.h" },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FInt64PropertyParams NewProp_InNodeHashCode;
+	static const UECodeGen_Private::FFloatPropertyParams NewProp_ReturnValue;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FInt64PropertyParams Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::NewProp_InNodeHashCode = { "InNodeHashCode", nullptr, (EPropertyFlags)0x0010000000000080, UECodeGen_Private::EPropertyGenFlags::Int64, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(GaussianSplatingRendererLibrary_eventGetMlslabsSplatPlaybackRate_Parms, InNodeHashCode), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FFloatPropertyParams Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::NewProp_ReturnValue = { "ReturnValue", nullptr, (EPropertyFlags)0x0010000000000580, UECodeGen_Private::EPropertyGenFlags::Float, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(GaussianSplatingRendererLibrary_eventGetMlslabsSplatPlaybackRate_Parms, ReturnValue), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::NewProp_InNodeHashCode,
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::NewProp_ReturnValue,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::FuncParams = { { (UObject*(*)())Z_Construct_UClass_UGaussianSplatingRendererLibrary, nullptr, "GetMlslabsSplatPlaybackRate", Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::PropPointers), sizeof(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::GaussianSplatingRendererLibrary_eventGetMlslabsSplatPlaybackRate_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04022401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::Function_MetaDataParams), Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::Function_MetaDataParams)},  };
+static_assert(sizeof(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::GaussianSplatingRendererLibrary_eventGetMlslabsSplatPlaybackRate_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(UGaussianSplatingRendererLibrary::execGetMlslabsSplatPlaybackRate)
+{
+	P_GET_PROPERTY(FInt64Property,Z_Param_InNodeHashCode);
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	*(float*)Z_Param__Result=UGaussianSplatingRendererLibrary::GetMlslabsSplatPlaybackRate(Z_Param_InNodeHashCode);
+	P_NATIVE_END;
+}
+// ********** End Class UGaussianSplatingRendererLibrary Function GetMlslabsSplatPlaybackRate ******
+
 // ********** Begin Class UGaussianSplatingRendererLibrary Function GetSplatNodeBoundingBox ********
 struct Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetSplatNodeBoundingBox_Statics
 {
@@ -544,6 +591,129 @@ DEFINE_FUNCTION(UGaussianSplatingRendererLibrary::execSetMlslabsSplatFrameIndex)
 }
 // ********** End Class UGaussianSplatingRendererLibrary Function SetMlslabsSplatFrameIndex ********
 
+// ********** Begin Class UGaussianSplatingRendererLibrary Function SetMlslabsSplatLooping *********
+struct Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics
+{
+	struct GaussianSplatingRendererLibrary_eventSetMlslabsSplatLooping_Parms
+	{
+		int64 InNodeHashCode;
+		bool bInLoop;
+		bool ReturnValue;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** .mlslabs nodes loop by default. Ended is reported at the end of every pass either way. */" },
+		{ "ModuleRelativePath", "Public/GaussianSplatingRendererLibrary.h" },
+		{ "ToolTip", ".mlslabs nodes loop by default. Ended is reported at the end of every pass either way." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FInt64PropertyParams NewProp_InNodeHashCode;
+	static void NewProp_bInLoop_SetBit(void* Obj);
+	static const UECodeGen_Private::FBoolPropertyParams NewProp_bInLoop;
+	static void NewProp_ReturnValue_SetBit(void* Obj);
+	static const UECodeGen_Private::FBoolPropertyParams NewProp_ReturnValue;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FInt64PropertyParams Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::NewProp_InNodeHashCode = { "InNodeHashCode", nullptr, (EPropertyFlags)0x0010000000000080, UECodeGen_Private::EPropertyGenFlags::Int64, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(GaussianSplatingRendererLibrary_eventSetMlslabsSplatLooping_Parms, InNodeHashCode), METADATA_PARAMS(0, nullptr) };
+void Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::NewProp_bInLoop_SetBit(void* Obj)
+{
+	((GaussianSplatingRendererLibrary_eventSetMlslabsSplatLooping_Parms*)Obj)->bInLoop = 1;
+}
+const UECodeGen_Private::FBoolPropertyParams Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::NewProp_bInLoop = { "bInLoop", nullptr, (EPropertyFlags)0x0010000000000080, UECodeGen_Private::EPropertyGenFlags::Bool | UECodeGen_Private::EPropertyGenFlags::NativeBool, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, sizeof(bool), sizeof(GaussianSplatingRendererLibrary_eventSetMlslabsSplatLooping_Parms), &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::NewProp_bInLoop_SetBit, METADATA_PARAMS(0, nullptr) };
+void Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::NewProp_ReturnValue_SetBit(void* Obj)
+{
+	((GaussianSplatingRendererLibrary_eventSetMlslabsSplatLooping_Parms*)Obj)->ReturnValue = 1;
+}
+const UECodeGen_Private::FBoolPropertyParams Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::NewProp_ReturnValue = { "ReturnValue", nullptr, (EPropertyFlags)0x0010000000000580, UECodeGen_Private::EPropertyGenFlags::Bool | UECodeGen_Private::EPropertyGenFlags::NativeBool, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, sizeof(bool), sizeof(GaussianSplatingRendererLibrary_eventSetMlslabsSplatLooping_Parms), &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::NewProp_ReturnValue_SetBit, METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::NewProp_InNodeHashCode,
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::NewProp_bInLoop,
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::NewProp_ReturnValue,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::FuncParams = { { (UObject*(*)())Z_Construct_UClass_UGaussianSplatingRendererLibrary, nullptr, "SetMlslabsSplatLooping", Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::PropPointers), sizeof(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::GaussianSplatingRendererLibrary_eventSetMlslabsSplatLooping_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04022401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::Function_MetaDataParams), Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::Function_MetaDataParams)},  };
+static_assert(sizeof(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::GaussianSplatingRendererLibrary_eventSetMlslabsSplatLooping_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(UGaussianSplatingRendererLibrary::execSetMlslabsSplatLooping)
+{
+	P_GET_PROPERTY(FInt64Property,Z_Param_InNodeHashCode);
+	P_GET_UBOOL(Z_Param_bInLoop);
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	*(bool*)Z_Param__Result=UGaussianSplatingRendererLibrary::SetMlslabsSplatLooping(Z_Param_InNodeHashCode,Z_Param_bInLoop);
+	P_NATIVE_END;
+}
+// ********** End Class UGaussianSplatingRendererLibrary Function SetMlslabsSplatLooping ***********
+
+// ********** Begin Class UGaussianSplatingRendererLibrary Function SetMlslabsSplatPlaybackRate ****
+struct Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics
+{
+	struct GaussianSplatingRendererLibrary_eventSetMlslabsSplatPlaybackRate_Parms
+	{
+		int64 InNodeHashCode;
+		float InRate;
+		bool ReturnValue;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/**\n\x09 * Playback speed in [0.1, 3.0], snapped to 0.1. Default 1.0.\n\x09 * Does not change the current time and does not reload the file.\n\x09 * Continuous play and AB loop both follow this rate.\n\x09 */" },
+		{ "ModuleRelativePath", "Public/GaussianSplatingRendererLibrary.h" },
+		{ "ToolTip", "Playback speed in [0.1, 3.0], snapped to 0.1. Default 1.0.\nDoes not change the current time and does not reload the file.\nContinuous play and AB loop both follow this rate." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FInt64PropertyParams NewProp_InNodeHashCode;
+	static const UECodeGen_Private::FFloatPropertyParams NewProp_InRate;
+	static void NewProp_ReturnValue_SetBit(void* Obj);
+	static const UECodeGen_Private::FBoolPropertyParams NewProp_ReturnValue;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FInt64PropertyParams Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::NewProp_InNodeHashCode = { "InNodeHashCode", nullptr, (EPropertyFlags)0x0010000000000080, UECodeGen_Private::EPropertyGenFlags::Int64, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(GaussianSplatingRendererLibrary_eventSetMlslabsSplatPlaybackRate_Parms, InNodeHashCode), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FFloatPropertyParams Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::NewProp_InRate = { "InRate", nullptr, (EPropertyFlags)0x0010000000000080, UECodeGen_Private::EPropertyGenFlags::Float, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(GaussianSplatingRendererLibrary_eventSetMlslabsSplatPlaybackRate_Parms, InRate), METADATA_PARAMS(0, nullptr) };
+void Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::NewProp_ReturnValue_SetBit(void* Obj)
+{
+	((GaussianSplatingRendererLibrary_eventSetMlslabsSplatPlaybackRate_Parms*)Obj)->ReturnValue = 1;
+}
+const UECodeGen_Private::FBoolPropertyParams Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::NewProp_ReturnValue = { "ReturnValue", nullptr, (EPropertyFlags)0x0010000000000580, UECodeGen_Private::EPropertyGenFlags::Bool | UECodeGen_Private::EPropertyGenFlags::NativeBool, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, sizeof(bool), sizeof(GaussianSplatingRendererLibrary_eventSetMlslabsSplatPlaybackRate_Parms), &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::NewProp_ReturnValue_SetBit, METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::NewProp_InNodeHashCode,
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::NewProp_InRate,
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::NewProp_ReturnValue,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::FuncParams = { { (UObject*(*)())Z_Construct_UClass_UGaussianSplatingRendererLibrary, nullptr, "SetMlslabsSplatPlaybackRate", Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::PropPointers), sizeof(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::GaussianSplatingRendererLibrary_eventSetMlslabsSplatPlaybackRate_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04022401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::Function_MetaDataParams), Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::Function_MetaDataParams)},  };
+static_assert(sizeof(Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::GaussianSplatingRendererLibrary_eventSetMlslabsSplatPlaybackRate_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(UGaussianSplatingRendererLibrary::execSetMlslabsSplatPlaybackRate)
+{
+	P_GET_PROPERTY(FInt64Property,Z_Param_InNodeHashCode);
+	P_GET_PROPERTY(FFloatProperty,Z_Param_InRate);
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	*(bool*)Z_Param__Result=UGaussianSplatingRendererLibrary::SetMlslabsSplatPlaybackRate(Z_Param_InNodeHashCode,Z_Param_InRate);
+	P_NATIVE_END;
+}
+// ********** End Class UGaussianSplatingRendererLibrary Function SetMlslabsSplatPlaybackRate ******
+
 // ********** Begin Class UGaussianSplatingRendererLibrary Function SetMlslabsSplatTime ************
 struct Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatTime_Statics
 {
@@ -799,6 +969,7 @@ void UGaussianSplatingRendererLibrary::StaticRegisterNativesUGaussianSplatingRen
 		{ "GetMlslabsSplatCurrentTime", &UGaussianSplatingRendererLibrary::execGetMlslabsSplatCurrentTime },
 		{ "GetMlslabsSplatDuration", &UGaussianSplatingRendererLibrary::execGetMlslabsSplatDuration },
 		{ "GetMlslabsSplatFrameIndex", &UGaussianSplatingRendererLibrary::execGetMlslabsSplatFrameIndex },
+		{ "GetMlslabsSplatPlaybackRate", &UGaussianSplatingRendererLibrary::execGetMlslabsSplatPlaybackRate },
 		{ "GetSplatNodeBoundingBox", &UGaussianSplatingRendererLibrary::execGetSplatNodeBoundingBox },
 		{ "InitWithCudaDevice", &UGaussianSplatingRendererLibrary::execInitWithCudaDevice },
 		{ "IsMlslabsSplatPlaying", &UGaussianSplatingRendererLibrary::execIsMlslabsSplatPlaying },
@@ -806,6 +977,8 @@ void UGaussianSplatingRendererLibrary::StaticRegisterNativesUGaussianSplatingRen
 		{ "SetFrameIndexOfAnimatableSplatNode", &UGaussianSplatingRendererLibrary::execSetFrameIndexOfAnimatableSplatNode },
 		{ "SetLogLevel", &UGaussianSplatingRendererLibrary::execSetLogLevel },
 		{ "SetMlslabsSplatFrameIndex", &UGaussianSplatingRendererLibrary::execSetMlslabsSplatFrameIndex },
+		{ "SetMlslabsSplatLooping", &UGaussianSplatingRendererLibrary::execSetMlslabsSplatLooping },
+		{ "SetMlslabsSplatPlaybackRate", &UGaussianSplatingRendererLibrary::execSetMlslabsSplatPlaybackRate },
 		{ "SetMlslabsSplatTime", &UGaussianSplatingRendererLibrary::execSetMlslabsSplatTime },
 		{ "SetSplatNodeTransform", &UGaussianSplatingRendererLibrary::execSetSplatNodeTransform },
 		{ "SetSplatNodeVisible", &UGaussianSplatingRendererLibrary::execSetSplatNodeVisible },
@@ -859,6 +1032,7 @@ struct Z_Construct_UClass_UGaussianSplatingRendererLibrary_Statics
 		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatCurrentTime, "GetMlslabsSplatCurrentTime" }, // 2569556010
 		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatDuration, "GetMlslabsSplatDuration" }, // 3126408017
 		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatFrameIndex, "GetMlslabsSplatFrameIndex" }, // 3403248254
+		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetMlslabsSplatPlaybackRate, "GetMlslabsSplatPlaybackRate" }, // 4227121133
 		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_GetSplatNodeBoundingBox, "GetSplatNodeBoundingBox" }, // 2987245645
 		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_InitWithCudaDevice, "InitWithCudaDevice" }, // 1470466141
 		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_IsMlslabsSplatPlaying, "IsMlslabsSplatPlaying" }, // 1283346351
@@ -866,6 +1040,8 @@ struct Z_Construct_UClass_UGaussianSplatingRendererLibrary_Statics
 		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetFrameIndexOfAnimatableSplatNode, "SetFrameIndexOfAnimatableSplatNode" }, // 2782176339
 		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetLogLevel, "SetLogLevel" }, // 2700059818
 		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatFrameIndex, "SetMlslabsSplatFrameIndex" }, // 1312792075
+		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatLooping, "SetMlslabsSplatLooping" }, // 4029604559
+		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatPlaybackRate, "SetMlslabsSplatPlaybackRate" }, // 2517467780
 		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetMlslabsSplatTime, "SetMlslabsSplatTime" }, // 154925056
 		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetSplatNodeTransform, "SetSplatNodeTransform" }, // 3324485896
 		{ &Z_Construct_UFunction_UGaussianSplatingRendererLibrary_SetSplatNodeVisible, "SetSplatNodeVisible" }, // 830360023
@@ -914,10 +1090,10 @@ UGaussianSplatingRendererLibrary::~UGaussianSplatingRendererLibrary() {}
 struct Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_GaussianSplatingRendererLibrary_h__Script_MLSLabsRenderer_Statics
 {
 	static constexpr FClassRegisterCompiledInInfo ClassInfo[] = {
-		{ Z_Construct_UClass_UGaussianSplatingRendererLibrary, UGaussianSplatingRendererLibrary::StaticClass, TEXT("UGaussianSplatingRendererLibrary"), &Z_Registration_Info_UClass_UGaussianSplatingRendererLibrary, CONSTRUCT_RELOAD_VERSION_INFO(FClassReloadVersionInfo, sizeof(UGaussianSplatingRendererLibrary), 2880871387U) },
+		{ Z_Construct_UClass_UGaussianSplatingRendererLibrary, UGaussianSplatingRendererLibrary::StaticClass, TEXT("UGaussianSplatingRendererLibrary"), &Z_Registration_Info_UClass_UGaussianSplatingRendererLibrary, CONSTRUCT_RELOAD_VERSION_INFO(FClassReloadVersionInfo, sizeof(UGaussianSplatingRendererLibrary), 2760293371U) },
 	};
 };
-static FRegisterCompiledInInfo Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_GaussianSplatingRendererLibrary_h__Script_MLSLabsRenderer_1029951900(TEXT("/Script/MLSLabsRenderer"),
+static FRegisterCompiledInInfo Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_GaussianSplatingRendererLibrary_h__Script_MLSLabsRenderer_1459370634(TEXT("/Script/MLSLabsRenderer"),
 	Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_GaussianSplatingRendererLibrary_h__Script_MLSLabsRenderer_Statics::ClassInfo, UE_ARRAY_COUNT(Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_GaussianSplatingRendererLibrary_h__Script_MLSLabsRenderer_Statics::ClassInfo),
 	nullptr, 0,
 	nullptr, 0);

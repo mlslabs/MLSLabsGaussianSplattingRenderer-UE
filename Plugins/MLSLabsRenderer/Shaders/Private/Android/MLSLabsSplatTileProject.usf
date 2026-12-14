@@ -131,7 +131,8 @@ void WriteDegenerate(uint OutIndex)
 	RWProjectedSplats[OutIndex * 4u + 3u] = 0.0;
 }
 
-// Clears every slot of the view, so the slots a compacted source leaves unwritten stay degenerate.
+// Kept so the shader type registered by prebuilt editor binaries still compiles:
+// ProjectCS now writes every slot itself, so nothing dispatches this anymore.
 [numthreads(128, 1, 1)]
 void ClearProjectedCS(uint3 DispatchThreadId : SV_DispatchThreadID)
 {
@@ -147,12 +148,18 @@ void ClearProjectedCS(uint3 DispatchThreadId : SV_DispatchThreadID)
 void ProjectCS(uint3 DispatchThreadId : SV_DispatchThreadID)
 {
 	uint Index = DispatchThreadId.x;
-	uint LiveCount = UseCompact != 0u ? min(CompactCount[0], SplatCount) : SplatCount;
-	if (Index >= LiveCount || Index >= SplatCount)
+	if (Index >= SplatCount)
 	{
 		return;
 	}
 	uint OutIndex = ProjectedBase + Index;
+	// No separate clear pass: write a degenerate entry for every slot past the compacted live count.
+	uint LiveCount = UseCompact != 0u ? min(CompactCount[0], SplatCount) : SplatCount;
+	if (Index >= LiveCount)
+	{
+		WriteDegenerate(OutIndex);
+		return;
+	}
 
 	uint SplatIndex = UseCompact != 0 ? CompactedIndices[Index] : SortedIndices[Index];
 	float4 A = SplatData[SplatIndex * 3u + 0u];

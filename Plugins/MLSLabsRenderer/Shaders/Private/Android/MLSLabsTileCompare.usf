@@ -1,0 +1,23 @@
+// Development validation only. Compare the same eye's premultiplied Gaussian
+// layer before compositor, camera passthrough, resampling, or head motion.
+#include "/Engine/Public/Platform.ush"
+Texture2D<float4> ReferenceLayer;
+Texture2D<float4> CandidateLayer;
+RWStructuredBuffer<uint> RWDiff;
+int2 RasterPixelSize;
+
+[numthreads(8, 8, 1)]
+void CompareTileLayersCS(uint3 Id : SV_DispatchThreadID)
+{
+	if (any(Id.xy >= uint2(RasterPixelSize))) return;
+	float4 A = ReferenceLayer.Load(int3(Id.xy, 0));
+	float4 B = CandidateLayer.Load(int3(Id.xy, 0));
+	if (A.a > 0) InterlockedAdd(RWDiff[0], 1u);
+	if (B.a > 0) InterlockedAdd(RWDiff[1], 1u);
+	if (any(A != B))
+	{
+		InterlockedAdd(RWDiff[2], 1u);
+		float4 E = abs(A - B);
+		InterlockedMax(RWDiff[3], asuint(max(max(E.r, E.g), max(E.b, E.a))));
+	}
+}

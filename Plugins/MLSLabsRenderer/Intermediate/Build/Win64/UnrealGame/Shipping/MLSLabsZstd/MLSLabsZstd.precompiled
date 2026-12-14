@@ -1,0 +1,16 @@
+{
+	"OutputFiles": [
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsZstd\\MLSLabsZstdDecode.cpp.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsZstd\\MLSLabsZstdModule.cpp.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsZstd\\debug.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsZstd\\entropy_common.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsZstd\\error_private.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsZstd\\fse_decompress.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsZstd\\xxhash.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsZstd\\zstd_common.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsZstd\\huf_decompress.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsZstd\\zstd_ddict.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsZstd\\zstd_decompress.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsZstd\\zstd_decompress_block.c.obj"
+	]
+}

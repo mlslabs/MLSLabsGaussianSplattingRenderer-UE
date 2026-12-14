@@ -1,6 +1,7 @@
 {
 	"OutputFiles": [
-		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsRenderer\\Module.MLSLabsRenderer.cpp.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsRenderer\\Module.MLSLabsRenderer.1.cpp.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsRenderer\\Module.MLSLabsRenderer.2.cpp.obj",
 		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsRenderer\\AnimatableGaussianSplattingActor.cpp.obj",
 		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsRenderer\\AnimatableGaussianSplattingComponent.cpp.obj",
 		"..\\..\\..\\x64\\UnrealGame\\Shipping\\MLSLabsRenderer\\EmbeddedLogo.cpp.obj",

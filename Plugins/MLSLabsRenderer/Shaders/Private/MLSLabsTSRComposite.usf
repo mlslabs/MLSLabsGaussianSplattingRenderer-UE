@@ -2,6 +2,11 @@
 
 #include "/Engine/Private/Common.ush"
 #include "/Plugin/MLSLabsRenderer/Private/MLSLabsScreenMapping.ush"
+#include "/Plugin/MLSLabsRenderer/Private/MLSLabsSplatColor.ush"
+
+#ifndef MLSLABS_DESKTOP_FAST_COMPOSITE
+#define MLSLABS_DESKTOP_FAST_COMPOSITE 0
+#endif
 
 Texture2D img_rgba;
 Texture2D img_depth;
@@ -15,6 +20,8 @@ float2 GSRViewRectSize;
 float FusionWeightMeshSnap;
 float Saturation;
 float Contrast;
+uint ElementOutput;
+uint LinearizeForEncode;
 float FusionMeshSideSmoothingGuard;
 float FusionChromaFringeThreshold;
 float FusionChromaFringeStrength;
@@ -29,6 +36,8 @@ float FusionMeshColorExtensionStrength;
 float FusionMeshColorExtensionChromaThreshold;
 float FusionMeshColorExtensionMeshNeighborW;
 float FusionMeshColorExtensionSplatCenterW;
+// 0 = off; 1 = full 3x3 premultiplied coverage feather at splat silhouettes.
+float CompositeEdgeFeatherStrength;
 
 float3 ApplySaturation(float3 color, float saturation)
 {
@@ -227,12 +236,45 @@ float MLSLabsBrightFringeFactor(float3 sceneRgb, float3 meshRgb)
     return max(vsMesh, absBright);
 }
 
+// Grade one premultiplied splat sample exactly like the centre pixel below:
+// saturation/contrast on the straight colour in display space, then (for MRQ)
+// linearize so the downstream sRGB encode restores the graded display colour.
+float4 MLSLabsGradePremulSplat(float4 premul)
+{
+    float sourceAlpha = premul.w;
+    if (sourceAlpha <= 1e-5f)
+    {
+        return float4(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    float3 straight = premul.rgb / sourceAlpha;
+    straight = ApplySaturation(straight, Saturation);
+    straight = ApplyContrast(straight, Contrast);
+    straight = saturate(straight);
+    if (ElementOutput == 0 && LinearizeForEncode != 0)
+    {
+        straight = MLSLabsDisplaySRGBToLinear(straight);
+    }
+    return float4(straight * sourceAlpha, sourceAlpha);
+}
+
 void MainPS(
     in float4 SvPosition : SV_Position,
     out float4 OutColor : SV_Target0
 )
 {
     float2 localPos = SvPosition.xy - ViewRectMin;
+    float4 externalColor = MLSLabsLoadGSRAtPassLocal(localPos);
+#if MLSLABS_DESKTOP_FAST_COMPOSITE
+    // No mesh to occlude the splat. Keep the same pixel mapping, grading and
+    // silhouette coverage filter as the full-quality viewport path. Its 3x3
+    // fusion-weight Loads return zero outside the viewport, including for a
+    // constant-white weight texture. Reproduce that kernel at the outermost
+    // row/column without allocating or sampling a viewport-sized texture.
+    int2 wPx = int2(localPos);
+    int2 last = int2(ViewSize) - 1;
+    float2 kernel = 1.0f - 0.25f * (float2(wPx == 0) + float2(wPx == last));
+    const float w = kernel.x * kernel.y;
+#else
     int3 sceneColorCoord = int3(localPos, 0);
 
     int2 gsrPix = MLSLabsGSRPixFromPassLocal(localPos);
@@ -242,7 +284,6 @@ void MainPS(
     const bool bGsrDepthValid = (gsrDepthRaw > 0.0f && gsrDepthRaw < 1.0e8f);
 
     float4 currentSceneColor = SceneColorTexture.Load(sceneColorCoord);
-    float4 externalColor = MLSLabsLoadGSRAtPassLocal(localPos);
 
     int2 wPx = int2(localPos);
     float wC  = FusionWeightTexture.Load(int3(wPx + int2( 0,  0), 0)).r;
@@ -289,7 +330,16 @@ void MainPS(
     {
         w = 0.0f;
     }
-    if (!bGsrDepthValid)
+    // No hard kill for depth-less fringe here any more. Occlusion is the fusion
+    // weight's job: MLSLabsSplatFusionWeightAt already returns 0 for taps with
+    // no splat depth, so a pixel the weight pass could not see stays at w = 0,
+    // and in the no-scene-depth fallback the weight is a constant 1 with no
+    // mesh to protect. Zeroing w here only truncated the Gaussian silhouette
+    // falloff (every sub-50% fringe pixel used to lose its depth in the
+    // raster) and produced the hard, stair-stepped MRQ edge. The raster now
+    // writes a coverage-weighted depth for fringe pixels, so bGsrDepthValid
+    // is true along the falloff and this gate is only a safety net.
+    if (!bGsrDepthValid && externalColor.w <= 1e-4f)
     {
         w = 0.0f;
     }
@@ -403,18 +453,89 @@ void MainPS(
         }
     }
 
+#endif
     float sourceAlpha = externalColor.w;
-    float3 externalPremul = externalColor.rgb;
-    if (sourceAlpha > 1e-5f)
+    float4 graded = MLSLabsGradePremulSplat(externalColor);
+    float3 externalPremul = graded.rgb;
+
+    // Effective premultiplied contribution of this pixel. Blended output is
+    // scene * (1 - effA) + effPremul; the element output is (effPremul, effA).
+    float effA = saturate(w * sourceAlpha);
+    float3 effPremul = externalPremul * w;
+
+    // --- Silhouette feather -------------------------------------------------
+    // This pass runs after TSR and the raster is point-sampled at pixel
+    // centres with an unjittered (NoAA) projection, so neither TSR nor MRQ
+    // spatial/temporal super-sampling ever anti-aliases the splat layer: the
+    // silhouette is a 1-pixel stair-step whose coverage jumps 0 -> ~0.5 -> 1.
+    // Where the 3x3 coverage neighbourhood is not flat we are on that
+    // silhouette; replace the point sample with the gaussian-weighted 3x3
+    // average of the neighbours' *premultiplied, weight-scaled* contributions.
+    // Averaging premultiplied colour can only spread the existing falloff by
+    // ~1 px -- it cannot invent a bright/dark halo -- and it turns the step
+    // into a ramp along the edge direction as well as across it.
+    float featherStrength = saturate(CompositeEdgeFeatherStrength);
+    if (featherStrength > 1e-4f)
     {
-        float3 externalStraight = externalPremul / sourceAlpha;
-        externalStraight = ApplySaturation(externalStraight, Saturation);
-        externalStraight = ApplyContrast(externalStraight, Contrast);
-        externalStraight = saturate(externalStraight);
-        externalPremul = externalStraight * sourceAlpha;
+        float aMin = sourceAlpha;
+        float aMax = sourceAlpha;
+        float4 taps[8];
+        int2 offs[8];
+        offs[0] = int2(-1, -1); offs[1] = int2(0, -1); offs[2] = int2(1, -1);
+        offs[3] = int2(-1,  0);                        offs[4] = int2(1,  0);
+        offs[5] = int2(-1,  1); offs[6] = int2(0,  1); offs[7] = int2(1,  1);
+        [unroll]
+        for (int t = 0; t < 8; ++t)
+        {
+            taps[t] = MLSLabsLoadGSRAtPassLocal(localPos + float2(offs[t]));
+            aMin = min(aMin, taps[t].w);
+            aMax = max(aMax, taps[t].w);
+        }
+        float edgeAmount = saturate((aMax - aMin) * 2.0f);
+        // Flat interior / flat background: keep the point sample untouched.
+        if (edgeAmount > 0.02f && aMax > 1e-4f)
+        {
+            // 3x3 gaussian (sigma ~0.85 px), centre weight 4/16.
+            float wSum = 4.0f;
+            float4 acc = float4(effPremul, effA) * 4.0f;
+            [unroll]
+            for (int t2 = 0; t2 < 8; ++t2)
+            {
+                float gw = (offs[t2].x != 0 && offs[t2].y != 0) ? 1.0f : 2.0f;
+#if MLSLABS_DESKTOP_FAST_COMPOSITE
+                int2 neighbor = wPx + offs[t2];
+                const float wN = all(neighbor >= 0) && all(neighbor <= last) ? 1.0f : 0.0f;
+#else
+                float wN = FusionWeightTexture.Load(int3(wPx + offs[t2], 0)).r;
+                if (wN <= FusionWeightMeshSnap)
+                {
+                    wN = 0.0f;
+                }
+#endif
+                float4 gradedN = MLSLabsGradePremulSplat(taps[t2]);
+                acc += gw * float4(gradedN.rgb * wN, saturate(wN * taps[t2].w));
+                wSum += gw;
+            }
+            float4 feathered = acc / max(wSum, 1e-6f);
+            float mixAmt = featherStrength * edgeAmount;
+            effPremul = lerp(effPremul, feathered.rgb, mixAmt);
+            effA = lerp(effA, saturate(feathered.a), mixAmt);
+        }
     }
 
-    float3 splatComposite = externalPremul + currentSceneColor.rgb * (1.0f - sourceAlpha);
-    float3 outRgb = lerp(currentSceneColor.rgb, splatComposite, w);
+#if MLSLABS_DESKTOP_FAST_COMPOSITE
+    // RGB-only premultiplied hardware blend preserves the destination alpha.
+    OutColor = float4(effPremul, effA);
+#else
+    if (ElementOutput == 1)
+    {
+        // Splat element mode: do not touch scene color here. Emit premultiplied display
+        // sRGB and coverage; FMLSLabsDirectSplatOverlay linearizes it on write.
+        OutColor = float4(effPremul, effA);
+        return;
+    }
+
+    float3 outRgb = currentSceneColor.rgb * (1.0f - effA) + effPremul;
     OutColor = float4(outRgb, currentSceneColor.a);
+#endif
 }

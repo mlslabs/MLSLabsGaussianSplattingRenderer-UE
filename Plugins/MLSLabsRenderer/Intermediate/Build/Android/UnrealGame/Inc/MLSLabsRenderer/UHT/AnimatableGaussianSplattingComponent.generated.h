@@ -19,6 +19,9 @@ PRAGMA_DISABLE_DEPRECATION_WARNINGS
 // ********** Begin Class UAnimatableGaussianSplattingComponent ************************************
 #define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_AnimatableGaussianSplattingComponent_h_11_RPC_WRAPPERS_NO_PURE_DECLS \
 	DECLARE_FUNCTION(execIsPlaying); \
+	DECLARE_FUNCTION(execGetPlaybackRate); \
+	DECLARE_FUNCTION(execSetPlaybackRate); \
+	DECLARE_FUNCTION(execStepFrame); \
 	DECLARE_FUNCTION(execSeekToFrame); \
 	DECLARE_FUNCTION(execCanPlay); \
 	DECLARE_FUNCTION(execPause); \

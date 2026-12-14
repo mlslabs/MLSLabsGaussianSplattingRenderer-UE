@@ -1,0 +1,62 @@
+// Copyright 2026 MaLanShan Audio & Video Laboratory. All Rights Reserved.
+
+// Direct JPEG mode, drawn in PostRenderViewFamily over the view family target.
+// ElementMode 0 (mode 1): blend the premultiplied display sRGB splat over the scene
+//   copy unchanged (legacy; MRQ then applies its own sRGB encode on readback).
+// ElementMode 1: splat element output. RGB is linearized premultiplied sRGB (MRQ's
+//   quantization applies the inverse sRGB encode, so the file holds the original
+//   premultiplied sRGB); alpha is inverted coverage, which MRQ's surface readback
+//   inverts again into true coverage in the file.
+// SceneColorTexture is a standalone copy of this view's rect (origin at the rect min);
+// OverlayTexture is in family coordinates (origin 0,0), same space as SV_Position.
+
+#include "/Engine/Private/Common.ush"
+#include "/Plugin/MLSLabsRenderer/Private/MLSLabsSplatColor.ush"
+
+Texture2D OverlayTexture;
+Texture2D SceneColorTexture;
+float2 OutputViewRectMin;
+float2 OutputViewSize;
+float2 OverlayViewRectMin;
+float2 OverlayViewSize;
+float ElementMode;
+float LinearizeForEncode;
+
+void MainPS(
+    in float4 SvPosition : SV_Position,
+    out float4 OutColor : SV_Target0
+)
+{
+    int2 LocalPx = int2(SvPosition.xy - OutputViewRectMin);
+    float4 Scene = SceneColorTexture.Load(int3(LocalPx, 0));
+
+    int2 OverlaySize;
+    OverlayTexture.GetDimensions(OverlaySize.x, OverlaySize.y);
+    int2 OverlayPx = clamp(
+        int2(SvPosition.xy - OverlayViewRectMin),
+        int2(0, 0), max(OverlaySize - int2(1, 1), int2(0, 0)));
+    float4 Overlay = OverlayTexture.Load(int3(OverlayPx, 0));
+
+    if (ElementMode > 0.5f && ElementMode < 1.5f)
+    {
+        // Splat element: premultiplied display sRGB + coverage; the scene is replaced,
+        // so background pixels become transparent black. Scene depth still drove the
+        // fusion weight, so occlusion against scene geometry stays correct.
+        // Alpha is written inverted: UE's final-image alpha is stored inverted in the
+        // render target (0 = opaque) and the MRQ readback lands that in the file, so
+        // inverted coverage here becomes correct coverage in the PNG.
+        // For MRQ the RGB is linearized first: MRQ treats this float target as
+        // linear and its 8-bit quantization applies LinearToSRGB
+        // (FAsyncImageQuantization), which would otherwise encode the already-sRGB
+        // splat a second time. The pair cancels, so the JPG/PNG bytes are the
+        // original premultiplied sRGB. Directly presented viewports keep the
+        // display sRGB as-is.
+        float3 ElementRgb = (LinearizeForEncode > 0.5f)
+            ? MLSLabsDisplaySRGBToLinear(Overlay.rgb)
+            : Overlay.rgb;
+        OutColor = float4(ElementRgb, 1.0f - Overlay.a);
+        return;
+    }
+
+    OutColor = float4(Overlay.rgb + Scene.rgb * (1.0f - Overlay.a), Scene.a);
+}

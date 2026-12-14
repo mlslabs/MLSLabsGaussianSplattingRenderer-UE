@@ -59,8 +59,14 @@ void RadixDownsweepCS(uint3 GroupId : SV_GroupID, uint GroupIndex : SV_GroupInde
 	}
 	if (GroupIndex < RS_RADIX)
 	{
+#if MLSLABS_SPLAT_MOBILE
+		uint PartitionCount = (ElementCount + RS_PARTITION - 1u) / RS_PARTITION;
+		GGlobalBase[GroupIndex] = GlobalHistogram[RS_RADIX * RadixPass + GroupIndex]
+			+ PartitionHistogram[RadixPartitionHistogramIndex(GroupId.x, GroupIndex, PartitionCount)];
+#else
 		GGlobalBase[GroupIndex] = GlobalHistogram[RS_RADIX * RadixPass + GroupIndex]
 			+ PartitionHistogram[RS_RADIX * GroupId.x + GroupIndex];
+#endif
 		GConsumed[GroupIndex] = 0u;
 	}
 
@@ -111,6 +117,68 @@ void RadixDownsweepCS(uint3 GroupId : SV_GroupID, uint GroupIndex : SV_GroupInde
 		}
 	}
 
+#if MLSLABS_SPLAT_MOBILE && MLSLABS_MOBILE_LOCAL_RADIX
+	// Prefix the partition's digit totals, reusing shared memory from ranking.
+	// UINT_MAX has the largest representable digit (not necessarily 255 when
+	// RadixShift > 24). Stable rank puts padding after all real ties, so
+	// draining just the first valid-count positions discards only padding.
+	GroupMemoryBarrierWithGroupSync();
+	if (GroupIndex < 16u)
+	{
+		uint Sum = 0u;
+		[unroll] for (uint D = 0; D < 16u; ++D)
+		{
+			uint Digit = 16u * GroupIndex + D;
+			GSlotTotals[Digit] = Sum;
+			Sum += GConsumed[Digit];
+		}
+		GSlotDigits[GroupIndex] = Sum;
+	}
+	GroupMemoryBarrierWithGroupSync();
+	if (GroupIndex < RS_RADIX)
+	{
+		uint Prefix = GSlotTotals[GroupIndex];
+		[unroll] for (uint B = 0; B < 15u; ++B)
+			if (B < (GroupIndex >> 4u)) Prefix += GSlotDigits[B];
+		GSlotTotals[GroupIndex] = Prefix;
+		GGlobalBase[GroupIndex] -= Prefix;
+	}
+	GroupMemoryBarrierWithGroupSync();
+	// RS_HIST_SIZE >= RS_PARTITION. Scatter in LDS, then drain in digit
+	// order so adjacent GPU threads usually write adjacent addresses in VRAM.
+	[unroll] for (uint K = 0u; K < RS_DIVISION; ++K)
+	{
+		LocalRanks[K] += GSlotTotals[LocalDigits[K]];
+		GBankHistogram[LocalRanks[K]] = LocalKeys[K];
+	}
+	GroupMemoryBarrierWithGroupSync();
+#if RS_SORT_VALUES
+	uint Dest[RS_DIVISION];
+#endif
+	[unroll] for (uint K = 0u; K < RS_DIVISION; ++K)
+	{
+		uint Position = K * RS_GROUP + GroupIndex;
+		uint Key = GBankHistogram[Position];
+		uint Destination = GGlobalBase[(Key >> RadixShift) & 255u] + Position;
+#if RS_SORT_VALUES
+		Dest[K] = Destination;
+#endif
+		if (PartitionStart + Position < ElementCount)
+			RWKeysOut[Destination] = Key;
+	}
+#if RS_SORT_VALUES
+	GroupMemoryBarrierWithGroupSync();
+	[unroll] for (uint K = 0u; K < RS_DIVISION; ++K)
+		GBankHistogram[LocalRanks[K]] = LocalValues[K];
+	GroupMemoryBarrierWithGroupSync();
+	[unroll] for (uint K = 0u; K < RS_DIVISION; ++K)
+	{
+		uint Position = K * RS_GROUP + GroupIndex;
+		if (PartitionStart + Position < ElementCount)
+			RWValuesOut[Dest[K]] = GBankHistogram[Position];
+	}
+#endif
+#else
 	[unroll]
 	for (uint J = 0u; J < RS_DIVISION; ++J)
 	{
@@ -127,4 +195,5 @@ void RadixDownsweepCS(uint3 GroupId : SV_GroupID, uint GroupIndex : SV_GroupInde
 			}
 		}
 	}
+#endif
 }
