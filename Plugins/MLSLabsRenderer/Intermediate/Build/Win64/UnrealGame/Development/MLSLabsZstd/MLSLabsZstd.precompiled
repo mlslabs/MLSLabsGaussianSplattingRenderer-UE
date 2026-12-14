@@ -1,0 +1,16 @@
+{
+	"OutputFiles": [
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsZstd\\MLSLabsZstdDecode.cpp.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsZstd\\MLSLabsZstdModule.cpp.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsZstd\\debug.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsZstd\\entropy_common.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsZstd\\error_private.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsZstd\\fse_decompress.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsZstd\\xxhash.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsZstd\\zstd_common.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsZstd\\huf_decompress.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsZstd\\zstd_ddict.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsZstd\\zstd_decompress.c.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsZstd\\zstd_decompress_block.c.obj"
+	]
+}

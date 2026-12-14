@@ -38,6 +38,11 @@ bool ProjectSplat(uint SplatIndex, float4 A, float4 CenterWorld, float4 CenterCl
 	Splat = (FProjectedSplat)0;
 	float4 B = SplatData[SplatIndex * 3u + 1u];
 	float4 C = SplatData[SplatIndex * 3u + 2u];
+	// Bake writes alpha 0 for splats under the cutoff. Skip the covariance and SH before any other work.
+	if ((asuint(C.z) >> 16u) == 0u)
+	{
+		return false;
+	}
 	float3x3 Covariance = DecodeSplatCovariance(A, B, C);
 
 	float SafeW = max(CenterClip.w, 1e-5);
@@ -131,7 +136,8 @@ void WriteDegenerate(uint OutIndex)
 	RWProjectedSplats[OutIndex * 4u + 3u] = 0.0;
 }
 
-// Clears every slot of the view, so the slots a compacted source leaves unwritten stay degenerate.
+// Kept so the shader type registered by prebuilt editor binaries still compiles:
+// ProjectCS now writes every slot itself, so nothing dispatches this anymore.
 [numthreads(128, 1, 1)]
 void ClearProjectedCS(uint3 DispatchThreadId : SV_DispatchThreadID)
 {
@@ -147,12 +153,18 @@ void ClearProjectedCS(uint3 DispatchThreadId : SV_DispatchThreadID)
 void ProjectCS(uint3 DispatchThreadId : SV_DispatchThreadID)
 {
 	uint Index = DispatchThreadId.x;
-	uint LiveCount = UseCompact != 0u ? min(CompactCount[0], SplatCount) : SplatCount;
-	if (Index >= LiveCount || Index >= SplatCount)
+	if (Index >= SplatCount)
 	{
 		return;
 	}
 	uint OutIndex = ProjectedBase + Index;
+	// No separate clear pass: write a degenerate entry for every slot past the compacted live count.
+	uint LiveCount = UseCompact != 0u ? min(CompactCount[0], SplatCount) : SplatCount;
+	if (Index >= LiveCount)
+	{
+		WriteDegenerate(OutIndex);
+		return;
+	}
 
 	uint SplatIndex = UseCompact != 0 ? CompactedIndices[Index] : SortedIndices[Index];
 	float4 A = SplatData[SplatIndex * 3u + 0u];

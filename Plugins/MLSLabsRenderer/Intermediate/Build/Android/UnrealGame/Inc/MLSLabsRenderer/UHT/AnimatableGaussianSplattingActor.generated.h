@@ -15,6 +15,12 @@ PRAGMA_DISABLE_DEPRECATION_WARNINGS
 #define MLSLABSRENDERER_AnimatableGaussianSplattingActor_generated_h
 
 #define FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_AnimatableGaussianSplattingActor_h_15_RPC_WRAPPERS_NO_PURE_DECLS \
+	DECLARE_FUNCTION(execClearLoopRegion); \
+	DECLARE_FUNCTION(execSetLoopPointB); \
+	DECLARE_FUNCTION(execSetLoopPointA); \
+	DECLARE_FUNCTION(execGetPlaybackRate); \
+	DECLARE_FUNCTION(execSetPlaybackRate); \
+	DECLARE_FUNCTION(execStepFrame); \
 	DECLARE_FUNCTION(execSeekToFrame); \
 	DECLARE_FUNCTION(execCanPlay); \
 	DECLARE_FUNCTION(execPause); \

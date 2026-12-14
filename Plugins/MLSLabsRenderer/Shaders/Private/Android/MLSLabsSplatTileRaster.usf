@@ -1,6 +1,8 @@
 // Copyright 2026 MaLanShan Audio & Video Laboratory. All Rights Reserved.
 // Android tile raster: one group per work item (a 16x16 tile, or one slice of its front-to-back splat list),
 // front-to-back blend with per-pixel early break. TileMergeCS composites the slices of each sliced tile.
+// ContribCull is SeeLe's contribution-aware raster: a 2x2 skips a splat when alpha at the group center
+// is below the pixel clip, so the four pixels shade or skip that splat together.
 
 #include "/Plugin/MLSLabsRenderer/Private/MLSLabsSplatTileCommon.ush"
 
@@ -10,11 +12,18 @@
 #ifndef MLSLABS_TILE_WAVE_CULL
 #define MLSLABS_TILE_WAVE_CULL 0
 #endif
+#ifndef MLSLABS_MOBILE_EXACT_RASTER
+#define MLSLABS_MOBILE_EXACT_RASTER 0
+#endif
+#ifndef MLSLABS_MOBILE_SPARSE_RASTER
+#define MLSLABS_MOBILE_SPARSE_RASTER 0
+#endif
 // 0: color only (MR PureGaussian). 1: also the offscreen splat depth (MR composite).
 // 2: splats behind the scene depth are skipped per pixel (plain VR blend composite).
 #ifndef MLSLABS_TILE_DEPTH
 #define MLSLABS_TILE_DEPTH 0
 #endif
+#define MLSLABS_USE_SPARSE_RASTER (MLSLABS_MOBILE_SPARSE_RASTER && MLSLABS_MOBILE_EXACT_RASTER && MLSLABS_TILE_PPT == 1 && MLSLABS_TILE_WAVE_CULL && MLSLABS_TILE_DEPTH == 0)
 
 StructuredBuffer<uint> SplatPack;
 StructuredBuffer<uint> SortedKeys;
@@ -34,6 +43,8 @@ uint EarlyDoneCount;
 uint RangesMode;
 // A quadrant wave leaves the batch once its 64 pixels are opaque (WaveCull permutation).
 uint QuadBreak;
+// SeeLe contribution-aware raster. 0: every pixel tests alpha. 1: 2x2 groups skip splats that miss the center.
+uint ContribCull;
 uint WorkCapacity;
 // log2 of the slice length, 0 = whole tiles. Always 0 with the offscreen depth: its median does not merge.
 uint SliceShift;
@@ -43,6 +54,28 @@ RWStructuredBuffer<uint2> RWSlicePartial;
 
 groupshared uint GDoneCount;
 groupshared uint GSplat[TILE_PIXELS * PACK_STRIDE];
+#if MLSLABS_TILE_WAVE_CULL
+// Low 4 bits: quadrants whose alpha-cutoff ellipse reaches them. The word read as fp32 is that cutoff R2.
+groupshared uint GCull[TILE_PIXELS];
+groupshared uint GQuadDone[4];
+#endif
+#if MLSLABS_TILE_PPT == 1
+#if MLSLABS_MOBILE_EXACT_RASTER
+#if MLSLABS_USE_SPARSE_RASTER
+// Producer layout: one 64-bit centroid mask per splat (separate low/high planes).
+groupshared uint GSparseCentroids[TILE_PIXELS * 2u];
+// Consumer layout: one byte per (8 consecutive splats, centroid), four bytes per word.
+#endif
+// One word per (window of <=32 consecutive splats, 2x2 group). Kept splats have their bit set.
+groupshared uint GContribKeep[TILE_PIXELS * 2u];
+#if MLSLABS_TILE_DEPTH == 2
+groupshared float GContribSceneDepth[64];
+#endif
+#else
+// Reference layout: two words per splat; one skip bit per 2x2 group.
+groupshared uint GContribSkip[TILE_PIXELS * 2u];
+#endif
+#endif
 
 struct FTileWork
 {
@@ -199,6 +232,186 @@ float4 ResolveDepth(float FrontDepth, float MedianDepth)
 }
 #endif
 
+#if MLSLABS_TILE_PPT == 1
+// This is the original SeeLe center test, not a bound on the four individual pixel samples.
+#if MLSLABS_USE_SPARSE_RASTER
+bool RejectContribCenter(float2 Center, float2 InvU, float2 InvV, uint RgbaBA, float2 Centroid, float CutR2)
+{
+	float2 Delta = Centroid - Center;
+	float AlongU = dot(Delta, InvU);
+	float AlongV = dot(Delta, InvV);
+#else
+bool RejectContribCenter(uint Base, uint RgbaBA, float2 Centroid, float CutR2)
+{
+	float2 Delta = Centroid - float2(asfloat(GSplat[Base + 0u]), asfloat(GSplat[Base + 1u]));
+	float AlongU = dot(Delta, float2(asfloat(GSplat[Base + 2u]), asfloat(GSplat[Base + 3u])));
+	float AlongV = dot(Delta, float2(asfloat(GSplat[Base + 4u]), asfloat(GSplat[Base + 5u])));
+#endif
+	float R2 = AlongU * AlongU + AlongV * AlongV;
+#if MLSLABS_MOBILE_EXACT_RASTER
+	// Older HLSL versions eagerly evaluate both sides of ||. Do not spend exp2 on misses.
+	[branch] if (R2 >= CutR2)
+	{
+		return true;
+	}
+	return GetPixelAlpha(f16tof32(RgbaBA >> 16), R2) < GetPixelMinAlpha();
+#else
+	return R2 >= CutR2 || GetPixelAlpha(f16tof32(RgbaBA >> 16), R2) < GetPixelMinAlpha();
+#endif
+}
+
+#if MLSLABS_USE_SPARSE_RASTER
+#include "/Plugin/MLSLabsRenderer/Private/Android/MLSLabsSparseRaster.ush"
+#elif MLSLABS_MOBILE_EXACT_RASTER
+uint ContribWindowSize(uint BatchCount)
+{
+	// Keep four independent producer waves' worth of work available even on a short final batch.
+	// At most eight windows for 256 splats. BatchCount is positive.
+	return min(32u, (BatchCount + 3u) >> 2u);
+}
+
+void FillContribSkip(uint GroupIndex, uint BatchCount, uint Threads, float2 TileOrigin)
+{
+	uint Group2 = GroupIndex & 63u;
+	uint2 GroupXY = uint2(Group2 & 7u, Group2 >> 3u);
+	float2 Centroid = TileOrigin + float2(GroupXY * 2u + 1u);
+#if MLSLABS_TILE_WAVE_CULL
+	uint QuadBit = 1u << (((GroupXY.y >> 2u) << 1u) + (GroupXY.x >> 2u));
+#endif
+#if MLSLABS_TILE_DEPTH == 2
+	// Published with the first splat batch by the top-left pixel of each 2x2.
+	float CenterSceneDepth = GContribSceneDepth[Group2];
+#endif
+	uint Width = ContribWindowSize(BatchCount);
+	for (uint Word = GroupIndex >> 6u; Word * Width < BatchCount; Word += Threads >> 6u)
+	{
+		uint First = Word * Width;
+		uint End = min(First + Width, BatchCount);
+		uint Keep = 0u;
+		[loop] for (uint J = First; J < End; ++J)
+		{
+#if MLSLABS_TILE_WAVE_CULL
+			uint Cull = GCull[J];
+			if ((Cull & QuadBit) == 0u)
+			{
+				continue;
+			}
+			float CutR2 = asfloat(Cull);
+#else
+			float CutR2 = KernelMode == 1u ? kRefMaxR2 : 1.0;
+#endif
+			uint Base = J * PACK_STRIDE;
+			uint RgbaBA = GSplat[Base + 7u];
+#if !MLSLABS_TILE_WAVE_CULL
+			if ((RgbaBA >> 16) == 0u)
+			{
+				continue; // Zero-alpha splats never reach the reference blend.
+			}
+#endif
+#if MLSLABS_TILE_DEPTH == 2
+			// Center behind the scene: leave the four individual pixel-depth tests authoritative.
+			if (!(asfloat(GSplatDepth[J]) > CenterSceneDepth))
+#endif
+			{
+				if (RejectContribCenter(Base, RgbaBA, Centroid, CutR2))
+				{
+					continue;
+				}
+			}
+			Keep |= 1u << (J - First);
+		}
+		// Exclusive owner, including partial windows. No zeroing, atomic OR or clear barrier.
+		GContribKeep[Word * 64u + Group2] = Keep;
+	}
+	GroupMemoryBarrierWithGroupSync();
+}
+
+// Each lane still visits the same ascending J as its neighbors: no divergent bit-scan/gather.
+// One LDS mask read for up to 32 splats instead of one per splat. A zero window runs no inner
+// loop. With ContribCull off there is one full-length window and no mask access.
+uint LoadContribKeep(uint Slot)
+{
+	[branch] if (ContribCull != 0u)
+	{
+		return GContribKeep[Slot];
+	}
+	return ~0u;
+}
+
+#define FOR_EACH_RASTER_SPLAT(Count, Group2) \
+	for (uint Width = ContribCull != 0u ? ContribWindowSize(Count) : Count, First = 0u, Slot = Group2; \
+		First < Count; First += Width, Slot += 64u) \
+		for (uint J = First, End = min(First + Width, Count), Keep = LoadContribKeep(Slot); \
+			Keep != 0u && J < End; ++J) \
+			if ((Keep & (1u << ((J - First) & 31u))) != 0u)
+#else
+void MarkContribSkip(uint J, uint Group2)
+{
+	InterlockedOr(GContribSkip[J * 2u + (Group2 >> 5u)], 1u << (Group2 & 31u));
+}
+
+bool IsContribSkip(uint J, uint Group2)
+{
+	return (GContribSkip[J * 2u + (Group2 >> 5u)] & (1u << (Group2 & 31u))) != 0u;
+}
+
+// SeeLe renderCUDA_CR. Every thread takes part, so the barriers stay uniform: each 2x2 records whether
+// alpha at its center is below the pixel clip. A miss drops the splat for all four pixels.
+void FillContribSkip(uint GroupIndex, uint BatchCount, uint Threads, float2 TileOrigin)
+{
+	for (uint Z = GroupIndex; Z < BatchCount * 2u; Z += Threads)
+	{
+		GContribSkip[Z] = 0u;
+	}
+	GroupMemoryBarrierWithGroupSync();
+	const uint PairCount = BatchCount << 6u;
+	for (uint Pair = GroupIndex; Pair < PairCount; Pair += Threads)
+	{
+		uint Group2 = Pair & 63u;
+		uint J = Pair >> 6u;
+		uint Base = J * PACK_STRIDE;
+		uint RgbaBA = GSplat[Base + 7u];
+		if ((RgbaBA >> 16) == 0u)
+		{
+			continue;
+		}
+		uint GroupX = Group2 & 7u;
+		uint GroupY = Group2 >> 3u;
+#if MLSLABS_TILE_WAVE_CULL
+		uint Quadrant = ((GroupY >> 2u) << 1u) + (GroupX >> 2u);
+		uint Cull = GCull[J];
+		if ((Cull & (1u << Quadrant)) == 0u)
+		{
+			MarkContribSkip(J, Group2);
+			continue;
+		}
+		float CutR2 = asfloat(Cull);
+#else
+		float CutR2 = KernelMode == 1u ? kRefMaxR2 : 1.0;
+#endif
+#if MLSLABS_TILE_DEPTH == 2
+		// Center behind the scene: leave the splat, so a nearer pixel in the 2x2 still tests depth.
+		uint2 DepthPixel = uint2(TileOrigin) + uint2(GroupX * 2u, GroupY * 2u);
+		if (asfloat(GSplatDepth[J]) > LoadSceneDepthCm(DepthPixel))
+		{
+			continue;
+		}
+#endif
+		float2 Centroid = TileOrigin + float2(float(GroupX * 2u + 1u), float(GroupY * 2u + 1u));
+		if (RejectContribCenter(Base, RgbaBA, Centroid, CutR2))
+		{
+			MarkContribSkip(J, Group2);
+		}
+	}
+	GroupMemoryBarrierWithGroupSync();
+}
+#endif
+#endif
+
+#ifndef FOR_EACH_RASTER_SPLAT
+#define FOR_EACH_RASTER_SPLAT(Count, Group2) for (uint J = 0u; J < Count; ++J)
+#endif
+
 #if MLSLABS_TILE_PPT == 1 && !MLSLABS_TILE_WAVE_CULL
 
 [numthreads(TILE_PIXELS, 1, 1)]
@@ -213,7 +426,13 @@ void TileRasterCS(
 	}
 	uint TileX = Work.TileIndex % TilesX;
 	uint TileY = Work.TileIndex / TilesX;
-	uint2 Pixel = uint2(TileX, TileY) * TILE_SIZE + uint2(GroupIndex & (TILE_SIZE - 1u), GroupIndex >> 4u);
+	// Four consecutive threads own one 2x2. The slice merge still addresses pixels in row-major order.
+	uint Pair = GroupIndex >> 2u;
+	uint Sub = GroupIndex & 3u;
+	uint LocalX = (Pair & 7u) * 2u + (Sub & 1u);
+	uint LocalY = (Pair >> 3u) * 2u + (Sub >> 1u);
+	uint MyGroup = Pair;
+	uint2 Pixel = uint2(TileX, TileY) * TILE_SIZE + uint2(LocalX, LocalY);
 	bool bInside = all(int2(Pixel) < RasterPixelSize);
 	float2 PixelCenter = float2(Pixel) + 0.5;
 	uint RangeBegin = Work.RangeBegin;
@@ -237,6 +456,12 @@ void TileRasterCS(
 	float MedianDepth = 0.0;
 #elif MLSLABS_TILE_DEPTH == 2
 	float SceneDepthCm = LoadSceneDepthCm(Pixel);
+#if MLSLABS_MOBILE_EXACT_RASTER
+	if (ContribCull != 0u && Sub == 0u)
+	{
+		GContribSceneDepth[MyGroup] = SceneDepthCm;
+	}
+#endif
 #endif
 	uint DoneTarget = EarlyDoneCount > 0u ? EarlyDoneCount : TILE_PIXELS;
 	for (uint BatchStart = RangeBegin; BatchStart < RangeEnd; BatchStart += TILE_PIXELS)
@@ -288,8 +513,12 @@ void TileRasterCS(
 		GSplatDepth[GroupIndex] = GroupSplatDepth(PackedDepth);
 #endif
 		GroupMemoryBarrierWithGroupSync();
+		if (ContribCull != 0u && BatchCount > 0u)
+		{
+			FillContribSkip(GroupIndex, BatchCount, TILE_PIXELS, float2(uint2(TileX, TileY) * TILE_SIZE));
+		}
 
-		for (uint J = 0u; J < BatchCount; ++J)
+		FOR_EACH_RASTER_SPLAT(BatchCount, MyGroup)
 		{
 			// Uniform loop on Adreno: divergent break serializes the wave and was slower.
 			if (bDone)
@@ -302,6 +531,17 @@ void TileRasterCS(
 			{
 				continue;
 			}
+#if !MLSLABS_MOBILE_EXACT_RASTER
+			if (ContribCull != 0u && IsContribSkip(J, MyGroup))
+			{
+				continue;
+			}
+#elif MLSLABS_TILE_DEPTH == 2
+			if (asfloat(GSplatDepth[J]) > SceneDepthCm)
+			{
+				continue;
+			}
+#endif
 			float2 Delta = PixelCenter - float2(asfloat(GSplat[Base + 0u]), asfloat(GSplat[Base + 1u]));
 			float U = dot(Delta, float2(asfloat(GSplat[Base + 2u]), asfloat(GSplat[Base + 3u])));
 			float V = dot(Delta, float2(asfloat(GSplat[Base + 4u]), asfloat(GSplat[Base + 5u])));
@@ -310,17 +550,17 @@ void TileRasterCS(
 			{
 				continue;
 			}
-#if MLSLABS_TILE_DEPTH == 2
+#if MLSLABS_TILE_DEPTH == 2 && !MLSLABS_MOBILE_EXACT_RASTER
 			if (asfloat(GSplatDepth[J]) > SceneDepthCm)
 			{
 				continue;
 			}
 #endif
-			uint RgbaRG = GSplat[Base + 6u];
 			float SplatAlpha = f16tof32(RgbaBA >> 16);
 			float Alpha = GetPixelAlpha(SplatAlpha, R2);
 			if (Alpha >= GetPixelMinAlpha())
 			{
+				uint RgbaRG = GSplat[Base + 6u];
 				float3 SplatRgb = float3(
 					f16tof32(RgbaRG & 0xffffu),
 					f16tof32(RgbaRG >> 16),
@@ -346,7 +586,7 @@ void TileRasterCS(
 
 	if (bInside)
 	{
-		StoreTileColor(Pixel, GroupIndex, Color, Transmittance, Work.PartialSlot);
+		StoreTileColor(Pixel, LocalY * TILE_SIZE + LocalX, Color, Transmittance, Work.PartialSlot);
 #if MLSLABS_TILE_DEPTH == 1
 		RWTileDepth[Pixel] = ResolveDepth(FrontDepth, MedianDepth);
 #endif
@@ -376,12 +616,6 @@ void TileRasterCS(
 #define RASTER_LOADS (TILE_PIXELS / RASTER_THREADS)
 
 #if MLSLABS_TILE_WAVE_CULL
-// Low 4 bits: quadrants with a pixel center inside the alpha cutoff ellipse. The word read as fp32
-// is that cutoff R2 (mask bits only perturb the low mantissa, covered by the 1.0001 margin).
-groupshared uint GCull[TILE_PIXELS];
-// Finished (opaque or outside) pixels per 8x8 quadrant.
-groupshared uint GQuadDone[4];
-
 // Min of the convex quadratic a*x^2 + 2*b*x*y + c*y^2 over [Lo, Hi]; on the boundary unless 0 is inside.
 float RectMinR2(float3 Conic, float2 Lo, float2 Hi)
 {
@@ -448,9 +682,19 @@ void TileRasterCS(
 	uint2 TileOrigin = uint2(TileX, TileY) * TILE_SIZE;
 	uint Quad = GroupIndex / RASTER_QUAD_THREADS;
 	uint QuadThread = GroupIndex % RASTER_QUAD_THREADS;
+#if RASTER_PPT == 1
+	// Four consecutive lanes of the quadrant wave own one 2x2. The quadrant itself is unchanged.
+	uint Pair = QuadThread >> 2u;
+	uint Sub = QuadThread & 3u;
+	uint2 BlockPixel = TileOrigin
+		+ uint2((Quad & 1u) * 8u, (Quad >> 1u) * 8u)
+		+ uint2((Pair & 3u) * 2u + (Sub & 1u), (Pair >> 2u) * 2u + (Sub >> 1u));
+	uint MyGroup = (((Quad >> 1u) << 2u) + (Pair >> 2u)) * 8u + ((Quad & 1u) << 2u) + (Pair & 3u);
+#else
 	uint2 BlockPixel = TileOrigin
 		+ uint2((Quad & 1u) * 8u, (Quad >> 1u) * 8u)
 		+ uint2((QuadThread % RASTER_QUAD_BLOCKS_X) * RASTER_BW, (QuadThread / RASTER_QUAD_BLOCKS_X) * RASTER_BH);
+#endif
 	float2 BlockCenter = float2(BlockPixel) + 0.5;
 	uint RangeBegin = Work.RangeBegin;
 	uint RangeEnd = Work.RangeEnd;
@@ -488,6 +732,12 @@ void TileRasterCS(
 		MedianDepth[K] = 0.0;
 #elif MLSLABS_TILE_DEPTH == 2
 		SceneDepthCm[K] = LoadSceneDepthCm(Pixel);
+#if MLSLABS_MOBILE_EXACT_RASTER && RASTER_PPT == 1
+		if (ContribCull != 0u && Sub == 0u)
+		{
+			GContribSceneDepth[MyGroup] = SceneDepthCm[K];
+		}
+#endif
 #endif
 		bPixelDone[K] = !all(int2(Pixel) < RasterPixelSize);
 		OutsideCount += bPixelDone[K] ? 1u : 0u;
@@ -500,6 +750,15 @@ void TileRasterCS(
 #endif
 	}
 	bool bDone = OutsideCount == RASTER_PPT;
+#if MLSLABS_MOBILE_EXACT_RASTER && MLSLABS_TILE_DEPTH == 2 && RASTER_PPT > 1
+	// Any visible pixel requires SplatDepthCm <= its own scene sample. Keep the existing
+	// per-pixel comparisons for straddling blocks; this just rejects wholly occluded blocks.
+	float FurthestSceneDepth = SceneDepthCm[0];
+	[unroll] for (uint D = 1u; D < RASTER_PPT; ++D)
+	{
+		FurthestSceneDepth = max(FurthestSceneDepth, SceneDepthCm[D]);
+	}
+#endif
 #if MLSLABS_TILE_WAVE_CULL
 	uint QuadBit = 1u << Quad;
 #endif
@@ -565,11 +824,28 @@ void TileRasterCS(
 					float2(asfloat(PackedInvVX), asfloat(PackedInvVY)),
 					float2(TileOrigin))
 				: 0u;
+#if MLSLABS_USE_SPARSE_RASTER
+			// Each loading lane owns both mask halves, including invalid/tail slots.
+			uint2 Centroids = SparseCentroidMask(GCull[Local], PackedBA,
+				float2(asfloat(PackedCenterX), asfloat(PackedCenterY)),
+				float2(asfloat(PackedInvUX), asfloat(PackedInvUY)),
+				float2(asfloat(PackedInvVX), asfloat(PackedInvVY)), float2(TileOrigin));
+			GSparseCentroids[Local] = Centroids.x;
+			GSparseCentroids[TILE_PIXELS + Local] = Centroids.y;
+#endif
 #endif
 		}
 		GroupMemoryBarrierWithGroupSync();
+#if MLSLABS_USE_SPARSE_RASTER
+		TransposeSparseCentroids(GroupIndex, BatchCount);
+#elif RASTER_PPT == 1
+		if (ContribCull != 0u && BatchCount > 0u)
+		{
+			FillContribSkip(GroupIndex, BatchCount, RASTER_THREADS, float2(TileOrigin));
+		}
+#endif
 
-		for (uint J = 0u; J < BatchCount; ++J)
+		FOR_EACH_RASTER_SPLAT(BatchCount, MyGroup)
 		{
 #if MLSLABS_TILE_WAVE_CULL
 			// GQuadDone[Quad] is the same for every lane of a 64-wide quadrant wave, so this break stays uniform.
@@ -601,13 +877,60 @@ void TileRasterCS(
 				continue;
 			}
 #endif
+#if RASTER_PPT == 1 && !MLSLABS_MOBILE_EXACT_RASTER
+			if (ContribCull != 0u && IsContribSkip(J, MyGroup))
+			{
+				continue;
+			}
+#endif
+#if MLSLABS_MOBILE_EXACT_RASTER && MLSLABS_TILE_DEPTH == 2
+			float SplatDepthCm = asfloat(GSplatDepth[J]);
+#if RASTER_PPT == 1
+			if (!(SplatDepthCm <= SceneDepthCm[0]))
+#else
+			if (SplatDepthCm > FurthestSceneDepth)
+#endif
+			{
+				continue;
+			}
+#endif
 			float2 InvU = float2(asfloat(GSplat[Base + 2u]), asfloat(GSplat[Base + 3u]));
 			float2 InvV = float2(asfloat(GSplat[Base + 4u]), asfloat(GSplat[Base + 5u]));
 			float2 Delta = BlockCenter - float2(asfloat(GSplat[Base + 0u]), asfloat(GSplat[Base + 1u]));
 			float U0 = dot(Delta, InvU);
 			float V0 = dot(Delta, InvV);
-#if MLSLABS_TILE_DEPTH == 2
+#if MLSLABS_TILE_DEPTH == 2 && !MLSLABS_MOBILE_EXACT_RASTER
 			float SplatDepthCm = asfloat(GSplatDepth[J]);
+#endif
+#if RASTER_PPT > 1
+			// One thread owns the 2x1 or 2x2. The center sample decides the whole block, as in SeeLe.
+			if (ContribCull != 0u)
+			{
+#if MLSLABS_TILE_DEPTH == 2
+				bool bCenterBehindScene = SplatDepthCm > SceneDepthCm[0];
+#else
+				bool bCenterBehindScene = false;
+#endif
+				if (!bCenterBehindScene)
+				{
+					float2 CenterOffset = float2(float(RASTER_BW - 1u), float(RASTER_BH - 1u)) * 0.5;
+					float CenterU = U0 + dot(CenterOffset, InvU);
+					float CenterV = V0 + dot(CenterOffset, InvV);
+					float CenterR2 = CenterU * CenterU + CenterV * CenterV;
+#if MLSLABS_MOBILE_EXACT_RASTER
+					[branch] if (CenterR2 >= CutR2)
+					{
+						continue;
+					}
+					if (GetPixelAlpha(f16tof32(RgbaBA >> 16), CenterR2) < GetPixelMinAlpha())
+#else
+					if (CenterR2 >= CutR2 || GetPixelAlpha(f16tof32(RgbaBA >> 16), CenterR2) < GetPixelMinAlpha())
+#endif
+					{
+						continue;
+					}
+				}
+			}
 #endif
 			float R2[RASTER_PPT];
 			bool bAnyInside = false;
@@ -618,7 +941,7 @@ void TileRasterCS(
 				float U = U0 + dot(Offset, InvU);
 				float V = V0 + dot(Offset, InvV);
 				R2[K] = U * U + V * V;
-#if MLSLABS_TILE_DEPTH == 2
+#if MLSLABS_TILE_DEPTH == 2 && (!MLSLABS_MOBILE_EXACT_RASTER || RASTER_PPT > 1)
 				// Behind the scene at this pixel: treated as outside the cutoff ellipse.
 				R2[K] = SplatDepthCm <= SceneDepthCm[K] ? R2[K] : CutR2;
 #endif

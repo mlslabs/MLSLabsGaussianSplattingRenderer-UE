@@ -1,7 +1,7 @@
 {
 	"FileVersion": 3,
 	"Version": 1,
-	"VersionName": "2.1.0.0",
+	"VersionName": "2.1.2.1",
 	"FriendlyName": "MLSLabsRenderer",
 	"Description": "MLSLabs Renderer for Radiance Fields in UE5",
 	"Category": "Rendering",
@@ -16,6 +16,16 @@
 	"Modules": [
 		{
 			"Name": "MLSLabsWebP",
+			"Type": "Runtime",
+			"LoadingPhase": "EarliestPossible",
+			"PlatformAllowList": [
+				"Win64",
+				"Linux",
+				"Android"
+			]
+		},
+		{
+			"Name": "MLSLabsZstd",
 			"Type": "Runtime",
 			"LoadingPhase": "EarliestPossible",
 			"PlatformAllowList": [
@@ -52,6 +62,13 @@
 		{
 			"Name": "PythonScriptPlugin",
 			"Enabled": true
+		},
+		{
+			"Name": "MovieRenderPipeline",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
 		}
 	]
 }

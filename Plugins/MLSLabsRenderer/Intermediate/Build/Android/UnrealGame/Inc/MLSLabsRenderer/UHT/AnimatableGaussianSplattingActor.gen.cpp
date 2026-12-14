@@ -65,6 +65,80 @@ DEFINE_FUNCTION(AAnimatableGaussianSplattingActor::execCanPlay)
 }
 // End Class AAnimatableGaussianSplattingActor Function CanPlay
 
+// Begin Class AAnimatableGaussianSplattingActor Function ClearLoopRegion
+struct Z_Construct_UFunction_AAnimatableGaussianSplattingActor_ClearLoopRegion_Statics
+{
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Clear the AB region without pausing or seeking. */" },
+		{ "ModuleRelativePath", "Public/AnimatableGaussianSplattingActor.h" },
+		{ "ToolTip", "Clear the AB region without pausing or seeking." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AAnimatableGaussianSplattingActor_ClearLoopRegion_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AAnimatableGaussianSplattingActor, nullptr, "ClearLoopRegion", nullptr, nullptr, nullptr, 0, 0, RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_ClearLoopRegion_Statics::Function_MetaDataParams), Z_Construct_UFunction_AAnimatableGaussianSplattingActor_ClearLoopRegion_Statics::Function_MetaDataParams) };
+UFunction* Z_Construct_UFunction_AAnimatableGaussianSplattingActor_ClearLoopRegion()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AAnimatableGaussianSplattingActor_ClearLoopRegion_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AAnimatableGaussianSplattingActor::execClearLoopRegion)
+{
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->ClearLoopRegion();
+	P_NATIVE_END;
+}
+// End Class AAnimatableGaussianSplattingActor Function ClearLoopRegion
+
+// Begin Class AAnimatableGaussianSplattingActor Function GetPlaybackRate
+struct Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics
+{
+	struct AnimatableGaussianSplattingActor_eventGetPlaybackRate_Parms
+	{
+		float ReturnValue;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "ModuleRelativePath", "Public/AnimatableGaussianSplattingActor.h" },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFloatPropertyParams NewProp_ReturnValue;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFloatPropertyParams Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics::NewProp_ReturnValue = { "ReturnValue", nullptr, (EPropertyFlags)0x0010000000000580, UECodeGen_Private::EPropertyGenFlags::Float, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(AnimatableGaussianSplattingActor_eventGetPlaybackRate_Parms, ReturnValue), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics::NewProp_ReturnValue,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AAnimatableGaussianSplattingActor, nullptr, "GetPlaybackRate", nullptr, nullptr, Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics::PropPointers), sizeof(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics::AnimatableGaussianSplattingActor_eventGetPlaybackRate_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x54020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics::Function_MetaDataParams), Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics::Function_MetaDataParams) };
+static_assert(sizeof(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics::AnimatableGaussianSplattingActor_eventGetPlaybackRate_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AAnimatableGaussianSplattingActor::execGetPlaybackRate)
+{
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	*(float*)Z_Param__Result=P_THIS->GetPlaybackRate();
+	P_NATIVE_END;
+}
+// End Class AAnimatableGaussianSplattingActor Function GetPlaybackRate
+
 // Begin Class AAnimatableGaussianSplattingActor Function Pause
 struct Z_Construct_UFunction_AAnimatableGaussianSplattingActor_Pause_Statics
 {
@@ -177,6 +251,160 @@ DEFINE_FUNCTION(AAnimatableGaussianSplattingActor::execSeekToFrame)
 }
 // End Class AAnimatableGaussianSplattingActor Function SeekToFrame
 
+// Begin Class AAnimatableGaussianSplattingActor Function SetLoopPointA
+struct Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointA_Statics
+{
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Current frame becomes loop point A. */" },
+		{ "ModuleRelativePath", "Public/AnimatableGaussianSplattingActor.h" },
+		{ "ToolTip", "Current frame becomes loop point A." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointA_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AAnimatableGaussianSplattingActor, nullptr, "SetLoopPointA", nullptr, nullptr, nullptr, 0, 0, RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointA_Statics::Function_MetaDataParams), Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointA_Statics::Function_MetaDataParams) };
+UFunction* Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointA()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointA_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AAnimatableGaussianSplattingActor::execSetLoopPointA)
+{
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->SetLoopPointA();
+	P_NATIVE_END;
+}
+// End Class AAnimatableGaussianSplattingActor Function SetLoopPointA
+
+// Begin Class AAnimatableGaussianSplattingActor Function SetLoopPointB
+struct Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointB_Statics
+{
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Current frame becomes loop point B. */" },
+		{ "ModuleRelativePath", "Public/AnimatableGaussianSplattingActor.h" },
+		{ "ToolTip", "Current frame becomes loop point B." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointB_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AAnimatableGaussianSplattingActor, nullptr, "SetLoopPointB", nullptr, nullptr, nullptr, 0, 0, RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointB_Statics::Function_MetaDataParams), Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointB_Statics::Function_MetaDataParams) };
+UFunction* Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointB()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointB_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AAnimatableGaussianSplattingActor::execSetLoopPointB)
+{
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->SetLoopPointB();
+	P_NATIVE_END;
+}
+// End Class AAnimatableGaussianSplattingActor Function SetLoopPointB
+
+// Begin Class AAnimatableGaussianSplattingActor Function SetPlaybackRate
+struct Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics
+{
+	struct AnimatableGaussianSplattingActor_eventSetPlaybackRate_Parms
+	{
+		float Rate;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Speed in [0.1, 3.0], snapped to 0.1. Does not seek and does not reload. */" },
+		{ "ModuleRelativePath", "Public/AnimatableGaussianSplattingActor.h" },
+		{ "ToolTip", "Speed in [0.1, 3.0], snapped to 0.1. Does not seek and does not reload." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFloatPropertyParams NewProp_Rate;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFloatPropertyParams Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics::NewProp_Rate = { "Rate", nullptr, (EPropertyFlags)0x0010000000000080, UECodeGen_Private::EPropertyGenFlags::Float, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(AnimatableGaussianSplattingActor_eventSetPlaybackRate_Parms, Rate), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics::NewProp_Rate,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AAnimatableGaussianSplattingActor, nullptr, "SetPlaybackRate", nullptr, nullptr, Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics::PropPointers), sizeof(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics::AnimatableGaussianSplattingActor_eventSetPlaybackRate_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics::Function_MetaDataParams), Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics::Function_MetaDataParams) };
+static_assert(sizeof(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics::AnimatableGaussianSplattingActor_eventSetPlaybackRate_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AAnimatableGaussianSplattingActor::execSetPlaybackRate)
+{
+	P_GET_PROPERTY(FFloatProperty,Z_Param_Rate);
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->SetPlaybackRate(Z_Param_Rate);
+	P_NATIVE_END;
+}
+// End Class AAnimatableGaussianSplattingActor Function SetPlaybackRate
+
+// Begin Class AAnimatableGaussianSplattingActor Function StepFrame
+struct Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics
+{
+	struct AnimatableGaussianSplattingActor_eventStepFrame_Parms
+	{
+		int32 Delta;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/**\n     * Pause continuous playback, then move one source frame.\n     * Delta < 0 is the previous frame and Delta > 0 is the next frame.\n     * The step is one clip frame, not a rate-scaled jump. The first and last\n     * frames do not wrap. The AB region does not limit the step.\n     */" },
+		{ "ModuleRelativePath", "Public/AnimatableGaussianSplattingActor.h" },
+		{ "ToolTip", "Pause continuous playback, then move one source frame.\nDelta < 0 is the previous frame and Delta > 0 is the next frame.\nThe step is one clip frame, not a rate-scaled jump. The first and last\nframes do not wrap. The AB region does not limit the step." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FIntPropertyParams NewProp_Delta;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FIntPropertyParams Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics::NewProp_Delta = { "Delta", nullptr, (EPropertyFlags)0x0010000000000080, UECodeGen_Private::EPropertyGenFlags::Int, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(AnimatableGaussianSplattingActor_eventStepFrame_Parms, Delta), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics::NewProp_Delta,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AAnimatableGaussianSplattingActor, nullptr, "StepFrame", nullptr, nullptr, Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics::PropPointers), sizeof(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics::AnimatableGaussianSplattingActor_eventStepFrame_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics::Function_MetaDataParams), Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics::Function_MetaDataParams) };
+static_assert(sizeof(Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics::AnimatableGaussianSplattingActor_eventStepFrame_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AAnimatableGaussianSplattingActor::execStepFrame)
+{
+	P_GET_PROPERTY(FIntProperty,Z_Param_Delta);
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->StepFrame(Z_Param_Delta);
+	P_NATIVE_END;
+}
+// End Class AAnimatableGaussianSplattingActor Function StepFrame
+
 // Begin Class AAnimatableGaussianSplattingActor Function Stop
 struct Z_Construct_UFunction_AAnimatableGaussianSplattingActor_Stop_Statics
 {
@@ -213,9 +441,15 @@ void AAnimatableGaussianSplattingActor::StaticRegisterNativesAAnimatableGaussian
 	UClass* Class = AAnimatableGaussianSplattingActor::StaticClass();
 	static const FNameNativePtrPair Funcs[] = {
 		{ "CanPlay", &AAnimatableGaussianSplattingActor::execCanPlay },
+		{ "ClearLoopRegion", &AAnimatableGaussianSplattingActor::execClearLoopRegion },
+		{ "GetPlaybackRate", &AAnimatableGaussianSplattingActor::execGetPlaybackRate },
 		{ "Pause", &AAnimatableGaussianSplattingActor::execPause },
 		{ "Play", &AAnimatableGaussianSplattingActor::execPlay },
 		{ "SeekToFrame", &AAnimatableGaussianSplattingActor::execSeekToFrame },
+		{ "SetLoopPointA", &AAnimatableGaussianSplattingActor::execSetLoopPointA },
+		{ "SetLoopPointB", &AAnimatableGaussianSplattingActor::execSetLoopPointB },
+		{ "SetPlaybackRate", &AAnimatableGaussianSplattingActor::execSetPlaybackRate },
+		{ "StepFrame", &AAnimatableGaussianSplattingActor::execStepFrame },
 		{ "Stop", &AAnimatableGaussianSplattingActor::execStop },
 	};
 	FNativeFunctionRegistrar::RegisterFunctions(Class, Funcs, UE_ARRAY_COUNT(Funcs));
@@ -250,9 +484,15 @@ struct Z_Construct_UClass_AAnimatableGaussianSplattingActor_Statics
 	static UObject* (*const DependentSingletons[])();
 	static constexpr FClassFunctionLinkInfo FuncInfo[] = {
 		{ &Z_Construct_UFunction_AAnimatableGaussianSplattingActor_CanPlay, "CanPlay" }, // 2819437010
+		{ &Z_Construct_UFunction_AAnimatableGaussianSplattingActor_ClearLoopRegion, "ClearLoopRegion" }, // 1712227371
+		{ &Z_Construct_UFunction_AAnimatableGaussianSplattingActor_GetPlaybackRate, "GetPlaybackRate" }, // 2378027979
 		{ &Z_Construct_UFunction_AAnimatableGaussianSplattingActor_Pause, "Pause" }, // 1103033182
 		{ &Z_Construct_UFunction_AAnimatableGaussianSplattingActor_Play, "Play" }, // 1153912234
 		{ &Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SeekToFrame, "SeekToFrame" }, // 2505513671
+		{ &Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointA, "SetLoopPointA" }, // 2284256505
+		{ &Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetLoopPointB, "SetLoopPointB" }, // 745066250
+		{ &Z_Construct_UFunction_AAnimatableGaussianSplattingActor_SetPlaybackRate, "SetPlaybackRate" }, // 2495306874
+		{ &Z_Construct_UFunction_AAnimatableGaussianSplattingActor_StepFrame, "StepFrame" }, // 2151702178
 		{ &Z_Construct_UFunction_AAnimatableGaussianSplattingActor_Stop, "Stop" }, // 2809734044
 	};
 	static_assert(UE_ARRAY_COUNT(FuncInfo) < 2048);
@@ -308,10 +548,10 @@ AAnimatableGaussianSplattingActor::~AAnimatableGaussianSplattingActor() {}
 struct Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_AnimatableGaussianSplattingActor_h_Statics
 {
 	static constexpr FClassRegisterCompiledInInfo ClassInfo[] = {
-		{ Z_Construct_UClass_AAnimatableGaussianSplattingActor, AAnimatableGaussianSplattingActor::StaticClass, TEXT("AAnimatableGaussianSplattingActor"), &Z_Registration_Info_UClass_AAnimatableGaussianSplattingActor, CONSTRUCT_RELOAD_VERSION_INFO(FClassReloadVersionInfo, sizeof(AAnimatableGaussianSplattingActor), 1277979257U) },
+		{ Z_Construct_UClass_AAnimatableGaussianSplattingActor, AAnimatableGaussianSplattingActor::StaticClass, TEXT("AAnimatableGaussianSplattingActor"), &Z_Registration_Info_UClass_AAnimatableGaussianSplattingActor, CONSTRUCT_RELOAD_VERSION_INFO(FClassReloadVersionInfo, sizeof(AAnimatableGaussianSplattingActor), 183703515U) },
 	};
 };
-static FRegisterCompiledInInfo Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_AnimatableGaussianSplattingActor_h_2141440246(TEXT("/Script/MLSLabsRenderer"),
+static FRegisterCompiledInInfo Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_AnimatableGaussianSplattingActor_h_198550155(TEXT("/Script/MLSLabsRenderer"),
 	Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_AnimatableGaussianSplattingActor_h_Statics::ClassInfo, UE_ARRAY_COUNT(Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_AnimatableGaussianSplattingActor_h_Statics::ClassInfo),
 	nullptr, 0,
 	nullptr, 0);

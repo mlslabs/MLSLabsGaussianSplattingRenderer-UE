@@ -27,6 +27,23 @@
 #define RS_HIST_STRIDE (RS_NUM_BANKS + 1u)
 #define RS_HIST_SIZE (RS_RADIX * RS_HIST_STRIDE)
 
+// All three Android radix stages must select the same layout in a pass.
+// The stride is the *live* partition count from Meta, not the allocation capacity.
+#ifndef MLSLABS_MOBILE_LOCAL_RADIX
+#define MLSLABS_MOBILE_LOCAL_RADIX 0
+#endif
+
+#if MLSLABS_SPLAT_MOBILE
+uint RadixPartitionHistogramIndex(uint Partition, uint Digit, uint PartitionCount)
+{
+#if MLSLABS_MOBILE_LOCAL_RADIX
+	return Digit * PartitionCount + Partition;
+#else
+	return Partition * RS_RADIX + Digit;
+#endif
+}
+#endif
+
 // Meta layout, mirrored in MLSLabsAndroidSplatRaster.cpp and MLSLabsDesktopSplatRaster.cpp.
 // The visible counts are desktop only: Android bins every projected splat.
 #define META_RAW_VISIBLE 0u
@@ -79,6 +96,8 @@ float GetPixelMinAlpha()
 }
 
 // Largest R2 (footprint-local radius^2) where Alpha * GaussianWeight still passes the pixel alpha clip.
+// Same idea as SeeLe's online filter: the tile extent follows the opacity ellipse, not a flat 3-sigma box.
+// Mode 0 and 2 also cap that extent near 2.83 sigma.
 float GetCutoffRadius2(float Alpha)
 {
 	if (KernelMode != 0u)

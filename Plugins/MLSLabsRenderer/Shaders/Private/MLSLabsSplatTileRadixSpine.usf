@@ -51,20 +51,72 @@ void RadixSpineCS(uint3 GroupId : SV_GroupID, uint GroupIndex : SV_GroupIndex)
 	uint ElementCount = Meta[CountIndex];
 	uint PartitionCount = (ElementCount + RS_PARTITION - 1u) / RS_PARTITION;
 	uint Digit = GroupId.x;
+#if MLSLABS_SPLAT_MOBILE && MLSLABS_MOBILE_SMALL_SCAN
+	// At ~116k keys/eye the reference launches a whole 512-thread scan per digit
+	// for only 29 partitions. Pack 16 independent digit scans into each group.
+	// Group 16 handles the disjoint global histogram; no inter-group dependency.
+	if (PartitionCount <= 64u)
+	{
+		if (GroupId.x < 16u)
+		{
+			uint D = GroupId.x * 16u + (GroupIndex & 15u);
+			uint Lane = GroupIndex >> 4u;
+			uint First = PartitionCount > 32u ? Lane * 2u : Lane;
+			bool HasSecond = PartitionCount > 32u && First + 1u < PartitionCount;
+			uint I0 = RadixPartitionHistogramIndex(First, D, PartitionCount);
+			uint I1 = RadixPartitionHistogramIndex(First + 1u, D, PartitionCount);
+			uint A = 0u, B = 0u;
+			if (First < PartitionCount) A = RWPartitionHistogram[I0];
+			if (HasSecond) B = RWPartitionHistogram[I1];
+			uint Sum = A + B;
+			GSpineA[GroupIndex] = Sum;
+			GroupMemoryBarrierWithGroupSync();
+			[unroll] for (uint S = 0u; S < 5u; ++S)
+			{
+				uint Step = 1u << S;
+				if (Lane >= Step)
+				{
+					uint Prev = GroupIndex - Step * 16u;
+					Sum += (S & 1u) == 0u ? GSpineA[Prev] : GSpineB[Prev];
+				}
+				if ((S & 1u) == 0u) GSpineB[GroupIndex] = Sum;
+				else GSpineA[GroupIndex] = Sum;
+				GroupMemoryBarrierWithGroupSync();
+			}
+			if (First < PartitionCount) RWPartitionHistogram[I0] = Sum - A - B;
+			if (HasSecond) RWPartitionHistogram[I1] = Sum - B;
+			return;
+		}
+		if (GroupId.x != 16u) return;
+		Digit = 0u;
+		PartitionCount = 0u; // skip partition pass; use the reference global scan below
+	}
+#endif
 	uint Reduction = 0u;
 	for (uint Chunk = 0u; Chunk * RS_GROUP < PartitionCount; ++Chunk)
 	{
 		uint Partition = Chunk * RS_GROUP + GroupIndex;
+#if MLSLABS_SPLAT_MOBILE
+		uint HistIndex = RadixPartitionHistogramIndex(Partition, Digit, PartitionCount);
+#endif
 		uint Value = 0u;
 		if (Partition < PartitionCount)
 		{
+#if MLSLABS_SPLAT_MOBILE
+			Value = RWPartitionHistogram[HistIndex];
+#else
 			Value = RWPartitionHistogram[RS_RADIX * Partition + Digit];
+#endif
 		}
 		uint Total;
 		uint Exclusive = SpineExclusiveScan(GroupIndex, Value, Total);
 		if (Partition < PartitionCount)
 		{
+#if MLSLABS_SPLAT_MOBILE
+			RWPartitionHistogram[HistIndex] = Exclusive + Reduction;
+#else
 			RWPartitionHistogram[RS_RADIX * Partition + Digit] = Exclusive + Reduction;
+#endif
 		}
 		Reduction += Total;
 		// The next scan overwrites GSpineA, which the last Total read when the scan ends in A.

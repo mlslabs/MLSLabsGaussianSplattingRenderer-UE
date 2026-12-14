@@ -15,6 +15,7 @@ MLSLABSRENDERER_API UClass* Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor
 MLSLABSRENDERER_API UClass* Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_NoRegister();
 MLSLABSRENDERER_API UClass* Z_Construct_UClass_UMLSLabsAniGaussianSplattingComponent_NoRegister();
 MLSLABSRENDERER_API UEnum* Z_Construct_UEnum_MLSLabsRenderer_EMlslabsPlaybackState();
+MLSLABSRENDERER_API UFunction* Z_Construct_UDelegateFunction_MLSLabsRenderer_OnMlslabsLoadFailed__DelegateSignature();
 MLSLABSRENDERER_API UFunction* Z_Construct_UDelegateFunction_MLSLabsRenderer_OnMlslabsPlaybackStateChanged__DelegateSignature();
 UPackage* Z_Construct_UPackage__Script_MLSLabsRenderer();
 // End Cross Module References
@@ -123,6 +124,32 @@ void FOnMlslabsPlaybackStateChanged_DelegateWrapper(const FMulticastScriptDelega
 }
 // End Delegate FOnMlslabsPlaybackStateChanged
 
+// Begin Delegate FOnMlslabsLoadFailed
+struct Z_Construct_UDelegateFunction_MLSLabsRenderer_OnMlslabsLoadFailed__DelegateSignature_Statics
+{
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFunctionParams Z_Construct_UDelegateFunction_MLSLabsRenderer_OnMlslabsLoadFailed__DelegateSignature_Statics::FuncParams = { (UObject*(*)())Z_Construct_UPackage__Script_MLSLabsRenderer, nullptr, "OnMlslabsLoadFailed__DelegateSignature", nullptr, nullptr, nullptr, 0, 0, RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x00130000, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UDelegateFunction_MLSLabsRenderer_OnMlslabsLoadFailed__DelegateSignature_Statics::Function_MetaDataParams), Z_Construct_UDelegateFunction_MLSLabsRenderer_OnMlslabsLoadFailed__DelegateSignature_Statics::Function_MetaDataParams) };
+UFunction* Z_Construct_UDelegateFunction_MLSLabsRenderer_OnMlslabsLoadFailed__DelegateSignature()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UDelegateFunction_MLSLabsRenderer_OnMlslabsLoadFailed__DelegateSignature_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+void FOnMlslabsLoadFailed_DelegateWrapper(const FMulticastScriptDelegate& OnMlslabsLoadFailed)
+{
+	OnMlslabsLoadFailed.ProcessMulticastDelegate<UObject>(NULL);
+}
+// End Delegate FOnMlslabsLoadFailed
+
 // Begin Class AMLSLabsAniGaussianSplattingActor Function CanPlay
 struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_CanPlay_Statics
 {
@@ -169,6 +196,215 @@ DEFINE_FUNCTION(AMLSLabsAniGaussianSplattingActor::execCanPlay)
 	P_NATIVE_END;
 }
 // End Class AMLSLabsAniGaussianSplattingActor Function CanPlay
+
+// Begin Class AMLSLabsAniGaussianSplattingActor Function ClearLoopRegion
+struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_ClearLoopRegion_Statics
+{
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Clear the AB region without pausing or seeking. */" },
+		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
+		{ "ToolTip", "Clear the AB region without pausing or seeking." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_ClearLoopRegion_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor, nullptr, "ClearLoopRegion", nullptr, nullptr, nullptr, 0, 0, RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_ClearLoopRegion_Statics::Function_MetaDataParams), Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_ClearLoopRegion_Statics::Function_MetaDataParams) };
+UFunction* Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_ClearLoopRegion()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_ClearLoopRegion_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AMLSLabsAniGaussianSplattingActor::execClearLoopRegion)
+{
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->ClearLoopRegion();
+	P_NATIVE_END;
+}
+// End Class AMLSLabsAniGaussianSplattingActor Function ClearLoopRegion
+
+// Begin Class AMLSLabsAniGaussianSplattingActor Function GetCurrentTime
+struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics
+{
+	struct MLSLabsAniGaussianSplattingActor_eventGetCurrentTime_Parms
+	{
+		float ReturnValue;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Playback position in seconds. 0 when nothing is loaded. */" },
+		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
+		{ "ToolTip", "Playback position in seconds. 0 when nothing is loaded." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFloatPropertyParams NewProp_ReturnValue;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFloatPropertyParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics::NewProp_ReturnValue = { "ReturnValue", nullptr, (EPropertyFlags)0x0010000000000580, UECodeGen_Private::EPropertyGenFlags::Float, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(MLSLabsAniGaussianSplattingActor_eventGetCurrentTime_Parms, ReturnValue), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics::NewProp_ReturnValue,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor, nullptr, "GetCurrentTime", nullptr, nullptr, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics::PropPointers), sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics::MLSLabsAniGaussianSplattingActor_eventGetCurrentTime_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x54020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics::Function_MetaDataParams), Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics::Function_MetaDataParams) };
+static_assert(sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics::MLSLabsAniGaussianSplattingActor_eventGetCurrentTime_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AMLSLabsAniGaussianSplattingActor::execGetCurrentTime)
+{
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	*(float*)Z_Param__Result=P_THIS->GetCurrentTime();
+	P_NATIVE_END;
+}
+// End Class AMLSLabsAniGaussianSplattingActor Function GetCurrentTime
+
+// Begin Class AMLSLabsAniGaussianSplattingActor Function GetDuration
+struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics
+{
+	struct MLSLabsAniGaussianSplattingActor_eventGetDuration_Parms
+	{
+		float ReturnValue;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Clip length in seconds. 0 when nothing is loaded. */" },
+		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
+		{ "ToolTip", "Clip length in seconds. 0 when nothing is loaded." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFloatPropertyParams NewProp_ReturnValue;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFloatPropertyParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics::NewProp_ReturnValue = { "ReturnValue", nullptr, (EPropertyFlags)0x0010000000000580, UECodeGen_Private::EPropertyGenFlags::Float, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(MLSLabsAniGaussianSplattingActor_eventGetDuration_Parms, ReturnValue), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics::NewProp_ReturnValue,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor, nullptr, "GetDuration", nullptr, nullptr, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics::PropPointers), sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics::MLSLabsAniGaussianSplattingActor_eventGetDuration_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x54020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics::Function_MetaDataParams), Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics::Function_MetaDataParams) };
+static_assert(sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics::MLSLabsAniGaussianSplattingActor_eventGetDuration_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AMLSLabsAniGaussianSplattingActor::execGetDuration)
+{
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	*(float*)Z_Param__Result=P_THIS->GetDuration();
+	P_NATIVE_END;
+}
+// End Class AMLSLabsAniGaussianSplattingActor Function GetDuration
+
+// Begin Class AMLSLabsAniGaussianSplattingActor Function GetPlaybackRate
+struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics
+{
+	struct MLSLabsAniGaussianSplattingActor_eventGetPlaybackRate_Parms
+	{
+		float ReturnValue;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFloatPropertyParams NewProp_ReturnValue;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFloatPropertyParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics::NewProp_ReturnValue = { "ReturnValue", nullptr, (EPropertyFlags)0x0010000000000580, UECodeGen_Private::EPropertyGenFlags::Float, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(MLSLabsAniGaussianSplattingActor_eventGetPlaybackRate_Parms, ReturnValue), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics::NewProp_ReturnValue,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor, nullptr, "GetPlaybackRate", nullptr, nullptr, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics::PropPointers), sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics::MLSLabsAniGaussianSplattingActor_eventGetPlaybackRate_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x54020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics::Function_MetaDataParams), Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics::Function_MetaDataParams) };
+static_assert(sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics::MLSLabsAniGaussianSplattingActor_eventGetPlaybackRate_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AMLSLabsAniGaussianSplattingActor::execGetPlaybackRate)
+{
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	*(float*)Z_Param__Result=P_THIS->GetPlaybackRate();
+	P_NATIVE_END;
+}
+// End Class AMLSLabsAniGaussianSplattingActor Function GetPlaybackRate
+
+// Begin Class AMLSLabsAniGaussianSplattingActor Function IsLooping
+struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics
+{
+	struct MLSLabsAniGaussianSplattingActor_eventIsLooping_Parms
+	{
+		bool ReturnValue;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
+	};
+#endif // WITH_METADATA
+	static void NewProp_ReturnValue_SetBit(void* Obj);
+	static const UECodeGen_Private::FBoolPropertyParams NewProp_ReturnValue;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+void Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::NewProp_ReturnValue_SetBit(void* Obj)
+{
+	((MLSLabsAniGaussianSplattingActor_eventIsLooping_Parms*)Obj)->ReturnValue = 1;
+}
+const UECodeGen_Private::FBoolPropertyParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::NewProp_ReturnValue = { "ReturnValue", nullptr, (EPropertyFlags)0x0010000000000580, UECodeGen_Private::EPropertyGenFlags::Bool | UECodeGen_Private::EPropertyGenFlags::NativeBool, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, sizeof(bool), sizeof(MLSLabsAniGaussianSplattingActor_eventIsLooping_Parms), &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::NewProp_ReturnValue_SetBit, METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::NewProp_ReturnValue,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor, nullptr, "IsLooping", nullptr, nullptr, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::PropPointers), sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::MLSLabsAniGaussianSplattingActor_eventIsLooping_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x54020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::Function_MetaDataParams), Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::Function_MetaDataParams) };
+static_assert(sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::MLSLabsAniGaussianSplattingActor_eventIsLooping_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AMLSLabsAniGaussianSplattingActor::execIsLooping)
+{
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	*(bool*)Z_Param__Result=P_THIS->IsLooping();
+	P_NATIVE_END;
+}
+// End Class AMLSLabsAniGaussianSplattingActor Function IsLooping
 
 // Begin Class AMLSLabsAniGaussianSplattingActor Function Pause
 struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_Pause_Statics
@@ -282,6 +518,208 @@ DEFINE_FUNCTION(AMLSLabsAniGaussianSplattingActor::execSeekToFrame)
 }
 // End Class AMLSLabsAniGaussianSplattingActor Function SeekToFrame
 
+// Begin Class AMLSLabsAniGaussianSplattingActor Function SetLooping
+struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics
+{
+	struct MLSLabsAniGaussianSplattingActor_eventSetLooping_Parms
+	{
+		bool bInLoop;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
+	};
+#endif // WITH_METADATA
+	static void NewProp_bInLoop_SetBit(void* Obj);
+	static const UECodeGen_Private::FBoolPropertyParams NewProp_bInLoop;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+void Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::NewProp_bInLoop_SetBit(void* Obj)
+{
+	((MLSLabsAniGaussianSplattingActor_eventSetLooping_Parms*)Obj)->bInLoop = 1;
+}
+const UECodeGen_Private::FBoolPropertyParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::NewProp_bInLoop = { "bInLoop", nullptr, (EPropertyFlags)0x0010000000000080, UECodeGen_Private::EPropertyGenFlags::Bool | UECodeGen_Private::EPropertyGenFlags::NativeBool, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, sizeof(bool), sizeof(MLSLabsAniGaussianSplattingActor_eventSetLooping_Parms), &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::NewProp_bInLoop_SetBit, METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::NewProp_bInLoop,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor, nullptr, "SetLooping", nullptr, nullptr, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::PropPointers), sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::MLSLabsAniGaussianSplattingActor_eventSetLooping_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::Function_MetaDataParams), Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::Function_MetaDataParams) };
+static_assert(sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::MLSLabsAniGaussianSplattingActor_eventSetLooping_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AMLSLabsAniGaussianSplattingActor::execSetLooping)
+{
+	P_GET_UBOOL(Z_Param_bInLoop);
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->SetLooping(Z_Param_bInLoop);
+	P_NATIVE_END;
+}
+// End Class AMLSLabsAniGaussianSplattingActor Function SetLooping
+
+// Begin Class AMLSLabsAniGaussianSplattingActor Function SetLoopPointA
+struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointA_Statics
+{
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Current frame becomes loop point A. */" },
+		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
+		{ "ToolTip", "Current frame becomes loop point A." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointA_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor, nullptr, "SetLoopPointA", nullptr, nullptr, nullptr, 0, 0, RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointA_Statics::Function_MetaDataParams), Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointA_Statics::Function_MetaDataParams) };
+UFunction* Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointA()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointA_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AMLSLabsAniGaussianSplattingActor::execSetLoopPointA)
+{
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->SetLoopPointA();
+	P_NATIVE_END;
+}
+// End Class AMLSLabsAniGaussianSplattingActor Function SetLoopPointA
+
+// Begin Class AMLSLabsAniGaussianSplattingActor Function SetLoopPointB
+struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointB_Statics
+{
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Current frame becomes loop point B. */" },
+		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
+		{ "ToolTip", "Current frame becomes loop point B." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointB_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor, nullptr, "SetLoopPointB", nullptr, nullptr, nullptr, 0, 0, RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointB_Statics::Function_MetaDataParams), Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointB_Statics::Function_MetaDataParams) };
+UFunction* Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointB()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointB_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AMLSLabsAniGaussianSplattingActor::execSetLoopPointB)
+{
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->SetLoopPointB();
+	P_NATIVE_END;
+}
+// End Class AMLSLabsAniGaussianSplattingActor Function SetLoopPointB
+
+// Begin Class AMLSLabsAniGaussianSplattingActor Function SetPlaybackRate
+struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics
+{
+	struct MLSLabsAniGaussianSplattingActor_eventSetPlaybackRate_Parms
+	{
+		float Rate;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Speed in [0.1, 3.0], snapped to 0.1. Does not seek and does not reload. */" },
+		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
+		{ "ToolTip", "Speed in [0.1, 3.0], snapped to 0.1. Does not seek and does not reload." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FFloatPropertyParams NewProp_Rate;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FFloatPropertyParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics::NewProp_Rate = { "Rate", nullptr, (EPropertyFlags)0x0010000000000080, UECodeGen_Private::EPropertyGenFlags::Float, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(MLSLabsAniGaussianSplattingActor_eventSetPlaybackRate_Parms, Rate), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics::NewProp_Rate,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor, nullptr, "SetPlaybackRate", nullptr, nullptr, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics::PropPointers), sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics::MLSLabsAniGaussianSplattingActor_eventSetPlaybackRate_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics::Function_MetaDataParams), Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics::Function_MetaDataParams) };
+static_assert(sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics::MLSLabsAniGaussianSplattingActor_eventSetPlaybackRate_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AMLSLabsAniGaussianSplattingActor::execSetPlaybackRate)
+{
+	P_GET_PROPERTY(FFloatProperty,Z_Param_Rate);
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->SetPlaybackRate(Z_Param_Rate);
+	P_NATIVE_END;
+}
+// End Class AMLSLabsAniGaussianSplattingActor Function SetPlaybackRate
+
+// Begin Class AMLSLabsAniGaussianSplattingActor Function StepFrame
+struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics
+{
+	struct MLSLabsAniGaussianSplattingActor_eventStepFrame_Parms
+	{
+		int32 Delta;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Function_MetaDataParams[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/**\n     * Pause continuous playback, then move one source frame.\n     * Delta < 0 is the previous frame and Delta > 0 is the next frame.\n     * The step is one clip frame, not a rate-scaled jump. The first and last\n     * frames do not wrap. The AB region does not limit the step.\n     */" },
+		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
+		{ "ToolTip", "Pause continuous playback, then move one source frame.\nDelta < 0 is the previous frame and Delta > 0 is the next frame.\nThe step is one clip frame, not a rate-scaled jump. The first and last\nframes do not wrap. The AB region does not limit the step." },
+	};
+#endif // WITH_METADATA
+	static const UECodeGen_Private::FIntPropertyParams NewProp_Delta;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+const UECodeGen_Private::FIntPropertyParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics::NewProp_Delta = { "Delta", nullptr, (EPropertyFlags)0x0010000000000080, UECodeGen_Private::EPropertyGenFlags::Int, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(MLSLabsAniGaussianSplattingActor_eventStepFrame_Parms, Delta), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics::NewProp_Delta,
+};
+static_assert(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics::PropPointers) < 2048);
+const UECodeGen_Private::FFunctionParams Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics::FuncParams = { (UObject*(*)())Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor, nullptr, "StepFrame", nullptr, nullptr, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics::PropPointers, UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics::PropPointers), sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics::MLSLabsAniGaussianSplattingActor_eventStepFrame_Parms), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics::Function_MetaDataParams), Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics::Function_MetaDataParams) };
+static_assert(sizeof(Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics::MLSLabsAniGaussianSplattingActor_eventStepFrame_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame()
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame_Statics::FuncParams);
+	}
+	return ReturnFunction;
+}
+DEFINE_FUNCTION(AMLSLabsAniGaussianSplattingActor::execStepFrame)
+{
+	P_GET_PROPERTY(FIntProperty,Z_Param_Delta);
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->StepFrame(Z_Param_Delta);
+	P_NATIVE_END;
+}
+// End Class AMLSLabsAniGaussianSplattingActor Function StepFrame
+
 // Begin Class AMLSLabsAniGaussianSplattingActor Function Stop
 struct Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_Stop_Statics
 {
@@ -318,9 +756,19 @@ void AMLSLabsAniGaussianSplattingActor::StaticRegisterNativesAMLSLabsAniGaussian
 	UClass* Class = AMLSLabsAniGaussianSplattingActor::StaticClass();
 	static const FNameNativePtrPair Funcs[] = {
 		{ "CanPlay", &AMLSLabsAniGaussianSplattingActor::execCanPlay },
+		{ "ClearLoopRegion", &AMLSLabsAniGaussianSplattingActor::execClearLoopRegion },
+		{ "GetCurrentTime", &AMLSLabsAniGaussianSplattingActor::execGetCurrentTime },
+		{ "GetDuration", &AMLSLabsAniGaussianSplattingActor::execGetDuration },
+		{ "GetPlaybackRate", &AMLSLabsAniGaussianSplattingActor::execGetPlaybackRate },
+		{ "IsLooping", &AMLSLabsAniGaussianSplattingActor::execIsLooping },
 		{ "Pause", &AMLSLabsAniGaussianSplattingActor::execPause },
 		{ "Play", &AMLSLabsAniGaussianSplattingActor::execPlay },
 		{ "SeekToFrame", &AMLSLabsAniGaussianSplattingActor::execSeekToFrame },
+		{ "SetLooping", &AMLSLabsAniGaussianSplattingActor::execSetLooping },
+		{ "SetLoopPointA", &AMLSLabsAniGaussianSplattingActor::execSetLoopPointA },
+		{ "SetLoopPointB", &AMLSLabsAniGaussianSplattingActor::execSetLoopPointB },
+		{ "SetPlaybackRate", &AMLSLabsAniGaussianSplattingActor::execSetPlaybackRate },
+		{ "StepFrame", &AMLSLabsAniGaussianSplattingActor::execStepFrame },
 		{ "Stop", &AMLSLabsAniGaussianSplattingActor::execStop },
 	};
 	FNativeFunctionRegistrar::RegisterFunctions(Class, Funcs, UE_ARRAY_COUNT(Funcs));
@@ -348,16 +796,33 @@ struct Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics
 		{ "Category", "MLSLabsRenderer" },
 		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
 	};
+	static constexpr UECodeGen_Private::FMetaDataPairParam NewProp_OnLoadFailed_MetaData[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Game thread: the .mlslabs path did not load. The actor is still alive when this fires. */" },
+		{ "ModuleRelativePath", "Public/MLSLabsAniGaussianSplattingActor.h" },
+		{ "ToolTip", "Game thread: the .mlslabs path did not load. The actor is still alive when this fires." },
+	};
 #endif // WITH_METADATA
 	static const UECodeGen_Private::FObjectPropertyParams NewProp_SplattingComponent;
 	static const UECodeGen_Private::FMulticastDelegatePropertyParams NewProp_OnPlaybackStateChanged;
+	static const UECodeGen_Private::FMulticastDelegatePropertyParams NewProp_OnLoadFailed;
 	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
 	static UObject* (*const DependentSingletons[])();
 	static constexpr FClassFunctionLinkInfo FuncInfo[] = {
 		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_CanPlay, "CanPlay" }, // 2053938986
+		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_ClearLoopRegion, "ClearLoopRegion" }, // 1872202688
+		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetCurrentTime, "GetCurrentTime" }, // 3234787436
+		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetDuration, "GetDuration" }, // 595967752
+		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_GetPlaybackRate, "GetPlaybackRate" }, // 2805924429
+		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_IsLooping, "IsLooping" }, // 1920056045
 		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_Pause, "Pause" }, // 466468811
 		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_Play, "Play" }, // 192971787
 		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SeekToFrame, "SeekToFrame" }, // 1063920083
+		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLooping, "SetLooping" }, // 221877422
+		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointA, "SetLoopPointA" }, // 506876773
+		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetLoopPointB, "SetLoopPointB" }, // 2571854986
+		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_SetPlaybackRate, "SetPlaybackRate" }, // 680845960
+		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_StepFrame, "StepFrame" }, // 1742164453
 		{ &Z_Construct_UFunction_AMLSLabsAniGaussianSplattingActor_Stop, "Stop" }, // 3261291850
 	};
 	static_assert(UE_ARRAY_COUNT(FuncInfo) < 2048);
@@ -368,9 +833,11 @@ struct Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics
 };
 const UECodeGen_Private::FObjectPropertyParams Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics::NewProp_SplattingComponent = { "SplattingComponent", nullptr, (EPropertyFlags)0x01140000000a001d, UECodeGen_Private::EPropertyGenFlags::Object | UECodeGen_Private::EPropertyGenFlags::ObjectPtr, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(AMLSLabsAniGaussianSplattingActor, SplattingComponent), Z_Construct_UClass_UMLSLabsAniGaussianSplattingComponent_NoRegister, METADATA_PARAMS(UE_ARRAY_COUNT(NewProp_SplattingComponent_MetaData), NewProp_SplattingComponent_MetaData) };
 const UECodeGen_Private::FMulticastDelegatePropertyParams Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics::NewProp_OnPlaybackStateChanged = { "OnPlaybackStateChanged", nullptr, (EPropertyFlags)0x0010000010080000, UECodeGen_Private::EPropertyGenFlags::InlineMulticastDelegate, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(AMLSLabsAniGaussianSplattingActor, OnPlaybackStateChanged), Z_Construct_UDelegateFunction_MLSLabsRenderer_OnMlslabsPlaybackStateChanged__DelegateSignature, METADATA_PARAMS(UE_ARRAY_COUNT(NewProp_OnPlaybackStateChanged_MetaData), NewProp_OnPlaybackStateChanged_MetaData) }; // 1910389631
+const UECodeGen_Private::FMulticastDelegatePropertyParams Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics::NewProp_OnLoadFailed = { "OnLoadFailed", nullptr, (EPropertyFlags)0x0010000010080000, UECodeGen_Private::EPropertyGenFlags::InlineMulticastDelegate, RF_Public|RF_Transient|RF_MarkAsNative, nullptr, nullptr, 1, STRUCT_OFFSET(AMLSLabsAniGaussianSplattingActor, OnLoadFailed), Z_Construct_UDelegateFunction_MLSLabsRenderer_OnMlslabsLoadFailed__DelegateSignature, METADATA_PARAMS(UE_ARRAY_COUNT(NewProp_OnLoadFailed_MetaData), NewProp_OnLoadFailed_MetaData) }; // 2442995697
 const UECodeGen_Private::FPropertyParamsBase* const Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics::PropPointers[] = {
 	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics::NewProp_SplattingComponent,
 	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics::NewProp_OnPlaybackStateChanged,
+	(const UECodeGen_Private::FPropertyParamsBase*)&Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics::NewProp_OnLoadFailed,
 };
 static_assert(UE_ARRAY_COUNT(Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics::PropPointers) < 2048);
 UObject* (*const Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor_Statics::DependentSingletons[])() = {
@@ -416,10 +883,10 @@ struct Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSL
 		{ EMlslabsPlaybackState_StaticEnum, TEXT("EMlslabsPlaybackState"), &Z_Registration_Info_UEnum_EMlslabsPlaybackState, CONSTRUCT_RELOAD_VERSION_INFO(FEnumReloadVersionInfo, 2059576302U) },
 	};
 	static constexpr FClassRegisterCompiledInInfo ClassInfo[] = {
-		{ Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor, AMLSLabsAniGaussianSplattingActor::StaticClass, TEXT("AMLSLabsAniGaussianSplattingActor"), &Z_Registration_Info_UClass_AMLSLabsAniGaussianSplattingActor, CONSTRUCT_RELOAD_VERSION_INFO(FClassReloadVersionInfo, sizeof(AMLSLabsAniGaussianSplattingActor), 3266566123U) },
+		{ Z_Construct_UClass_AMLSLabsAniGaussianSplattingActor, AMLSLabsAniGaussianSplattingActor::StaticClass, TEXT("AMLSLabsAniGaussianSplattingActor"), &Z_Registration_Info_UClass_AMLSLabsAniGaussianSplattingActor, CONSTRUCT_RELOAD_VERSION_INFO(FClassReloadVersionInfo, sizeof(AMLSLabsAniGaussianSplattingActor), 1782877085U) },
 	};
 };
-static FRegisterCompiledInInfo Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_4236718404(TEXT("/Script/MLSLabsRenderer"),
+static FRegisterCompiledInInfo Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_83159997(TEXT("/Script/MLSLabsRenderer"),
 	Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_Statics::ClassInfo, UE_ARRAY_COUNT(Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_Statics::ClassInfo),
 	nullptr, 0,
 	Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_Statics::EnumInfo, UE_ARRAY_COUNT(Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_MLSLabsAniGaussianSplattingActor_h_Statics::EnumInfo));
