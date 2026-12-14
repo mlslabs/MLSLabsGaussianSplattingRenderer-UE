@@ -30,8 +30,11 @@ PRAGMA_DISABLE_DEPRECATION_WARNINGS
 	DECLARE_FUNCTION(execIsMlslabsSplatPlaying); \
 	DECLARE_FUNCTION(execSetMlslabsSplatFrameIndex); \
 	DECLARE_FUNCTION(execSetMlslabsSplatTime); \
+	DECLARE_FUNCTION(execSetMlslabsSplatLooping); \
 	DECLARE_FUNCTION(execPauseMlslabsSplat); \
 	DECLARE_FUNCTION(execStopMlslabsSplat); \
+	DECLARE_FUNCTION(execGetMlslabsSplatPlaybackRate); \
+	DECLARE_FUNCTION(execSetMlslabsSplatPlaybackRate); \
 	DECLARE_FUNCTION(execInitWithCudaDevice);
 
 

@@ -51,6 +51,7 @@ public class MLSLabsRenderer : ModuleRules
                 "ImageWrapper",
                 "Json",
                 "MLSLabsWebP",
+                "MLSLabsZstd",
                 "RHICore",
                 "Renderer",
                 "RenderCore",
@@ -65,6 +66,7 @@ public class MLSLabsRenderer : ModuleRules
         // X-Auth-Info AES-GCM: Windows uses bcrypt; Android/Linux/Mac use engine OpenSSL.
         // zlib inflates stored SOG ZIP entries on Win64 / Linux / Android.
         // MLSLabsWebP is a portable C libwebp decoder .
+        // MLSLabsZstd is a portable C zstd decoder for compressed .mlslabs v3 sections (zlib sections use the same zlib).
         AddEngineThirdPartyPrivateStaticDependencies(Target, "zlib");
         if (Target.Platform.IsInGroup(UnrealPlatformGroup.Windows))
         {
@@ -112,7 +114,10 @@ public class MLSLabsRenderer : ModuleRules
                     "UnrealEd",
                     "Slate",
                     "SlateCore",
-                    "EditorFramework"
+                    "EditorFramework",
+                    // MRQ output-format detection for the automatic SplatElementOutput switch.
+                    "MovieRenderPipelineCore",
+                    "MovieRenderPipelineRenderPasses"
                 }
             );
         }

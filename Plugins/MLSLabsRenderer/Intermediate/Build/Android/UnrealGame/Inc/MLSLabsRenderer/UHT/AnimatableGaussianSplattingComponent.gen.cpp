@@ -79,6 +79,59 @@ DEFINE_FUNCTION(UAnimatableGaussianSplattingComponent::execCanPlay)
 }
 // ********** End Class UAnimatableGaussianSplattingComponent Function CanPlay *********************
 
+// ********** Begin Class UAnimatableGaussianSplattingComponent Function GetPlaybackRate ***********
+#ifdef UHT_STATICS
+#error UHT_STATICS already defined
+#endif
+#define UHT_STATICS Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_GetPlaybackRate_Statics
+struct UHT_STATICS
+{
+	struct AnimatableGaussianSplattingComponent_eventGetPlaybackRate_Parms
+	{
+		float ReturnValue;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Type_MetaData[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "ModuleRelativePath", "Public/AnimatableGaussianSplattingComponent.h" },
+	};
+#endif // WITH_METADATA
+
+// ********** Begin Function GetPlaybackRate constinit property declarations ***********************
+	static const UECodeGen_Private::FFloatPropertyParams NewProp_ReturnValue;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+// ********** End Function GetPlaybackRate constinit property declarations *************************
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+
+// ********** Begin Function GetPlaybackRate Property Definitions **********************************
+const UECodeGen_Private::FFloatPropertyParams UHT_STATICS::NewProp_ReturnValue = { "ReturnValue", nullptr, (EPropertyFlags)0x0010000000000580, UECodeGen_Private::EPropertyGenFlags::Float, nullptr, nullptr, 1, STRUCT_OFFSET(AnimatableGaussianSplattingComponent_eventGetPlaybackRate_Parms, ReturnValue), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const UHT_STATICS::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&UHT_STATICS::NewProp_ReturnValue,
+};
+static_assert(UE_ARRAY_COUNT(UHT_STATICS::PropPointers) < 2048);
+// ********** End Function GetPlaybackRate Property Definitions ************************************
+const UECodeGen_Private::FFunctionParams UHT_STATICS::FuncParams = { { (FTypeConstructFunc*)Z_Construct_UClass_UAnimatableGaussianSplattingComponent, nullptr, "GetPlaybackRate", UHT_STATICS::PropPointers, UE_ARRAY_COUNT(UHT_STATICS::PropPointers), DataSizeOf<UHT_STATICS::AnimatableGaussianSplattingComponent_eventGetPlaybackRate_Parms>(), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x54020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(UHT_STATICS::Type_MetaData), UHT_STATICS::Type_MetaData)},  };
+static_assert(sizeof(UHT_STATICS::AnimatableGaussianSplattingComponent_eventGetPlaybackRate_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_GetPlaybackRate(ETypeConstructPhase Phase)
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, UHT_STATICS::FuncParams);
+	}
+	return ReturnFunction;
+}
+#undef UHT_STATICS
+DEFINE_FUNCTION(UAnimatableGaussianSplattingComponent::execGetPlaybackRate)
+{
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	*(float*)Z_Param__Result=P_THIS->GetPlaybackRate();
+	P_NATIVE_END;
+}
+// ********** End Class UAnimatableGaussianSplattingComponent Function GetPlaybackRate *************
+
 // ********** Begin Class UAnimatableGaussianSplattingComponent Function IsPlaying *****************
 #ifdef UHT_STATICS
 #error UHT_STATICS already defined
@@ -385,6 +438,118 @@ DEFINE_FUNCTION(UAnimatableGaussianSplattingComponent::execSetPlaybackFps)
 }
 // ********** End Class UAnimatableGaussianSplattingComponent Function SetPlaybackFps **************
 
+// ********** Begin Class UAnimatableGaussianSplattingComponent Function SetPlaybackRate ***********
+#ifdef UHT_STATICS
+#error UHT_STATICS already defined
+#endif
+#define UHT_STATICS Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_SetPlaybackRate_Statics
+struct UHT_STATICS
+{
+	struct AnimatableGaussianSplattingComponent_eventSetPlaybackRate_Parms
+	{
+		float Rate;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Type_MetaData[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Speed in [0.1, 3.0], snapped to 0.1. Does not seek and does not reload. */" },
+		{ "ModuleRelativePath", "Public/AnimatableGaussianSplattingComponent.h" },
+		{ "ToolTip", "Speed in [0.1, 3.0], snapped to 0.1. Does not seek and does not reload." },
+	};
+#endif // WITH_METADATA
+
+// ********** Begin Function SetPlaybackRate constinit property declarations ***********************
+	static const UECodeGen_Private::FFloatPropertyParams NewProp_Rate;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+// ********** End Function SetPlaybackRate constinit property declarations *************************
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+
+// ********** Begin Function SetPlaybackRate Property Definitions **********************************
+const UECodeGen_Private::FFloatPropertyParams UHT_STATICS::NewProp_Rate = { "Rate", nullptr, (EPropertyFlags)0x0010000000000080, UECodeGen_Private::EPropertyGenFlags::Float, nullptr, nullptr, 1, STRUCT_OFFSET(AnimatableGaussianSplattingComponent_eventSetPlaybackRate_Parms, Rate), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const UHT_STATICS::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&UHT_STATICS::NewProp_Rate,
+};
+static_assert(UE_ARRAY_COUNT(UHT_STATICS::PropPointers) < 2048);
+// ********** End Function SetPlaybackRate Property Definitions ************************************
+const UECodeGen_Private::FFunctionParams UHT_STATICS::FuncParams = { { (FTypeConstructFunc*)Z_Construct_UClass_UAnimatableGaussianSplattingComponent, nullptr, "SetPlaybackRate", UHT_STATICS::PropPointers, UE_ARRAY_COUNT(UHT_STATICS::PropPointers), DataSizeOf<UHT_STATICS::AnimatableGaussianSplattingComponent_eventSetPlaybackRate_Parms>(), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(UHT_STATICS::Type_MetaData), UHT_STATICS::Type_MetaData)},  };
+static_assert(sizeof(UHT_STATICS::AnimatableGaussianSplattingComponent_eventSetPlaybackRate_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_SetPlaybackRate(ETypeConstructPhase Phase)
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, UHT_STATICS::FuncParams);
+	}
+	return ReturnFunction;
+}
+#undef UHT_STATICS
+DEFINE_FUNCTION(UAnimatableGaussianSplattingComponent::execSetPlaybackRate)
+{
+	P_GET_PROPERTY(FFloatProperty,Z_Param_Rate);
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->SetPlaybackRate(Z_Param_Rate);
+	P_NATIVE_END;
+}
+// ********** End Class UAnimatableGaussianSplattingComponent Function SetPlaybackRate *************
+
+// ********** Begin Class UAnimatableGaussianSplattingComponent Function StepFrame *****************
+#ifdef UHT_STATICS
+#error UHT_STATICS already defined
+#endif
+#define UHT_STATICS Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_StepFrame_Statics
+struct UHT_STATICS
+{
+	struct AnimatableGaussianSplattingComponent_eventStepFrame_Parms
+	{
+		int32 Delta;
+	};
+#if WITH_METADATA
+	static constexpr UECodeGen_Private::FMetaDataPairParam Type_MetaData[] = {
+		{ "Category", "MLSLabsRenderer" },
+		{ "Comment", "/** Pause if playing, then move one source frame. See AAnimatableGaussianSplattingActor::StepFrame. */" },
+		{ "ModuleRelativePath", "Public/AnimatableGaussianSplattingComponent.h" },
+		{ "ToolTip", "Pause if playing, then move one source frame. See AAnimatableGaussianSplattingActor::StepFrame." },
+	};
+#endif // WITH_METADATA
+
+// ********** Begin Function StepFrame constinit property declarations *****************************
+	static const UECodeGen_Private::FIntPropertyParams NewProp_Delta;
+	static const UECodeGen_Private::FPropertyParamsBase* const PropPointers[];
+// ********** End Function StepFrame constinit property declarations *******************************
+	static const UECodeGen_Private::FFunctionParams FuncParams;
+};
+
+// ********** Begin Function StepFrame Property Definitions ****************************************
+const UECodeGen_Private::FIntPropertyParams UHT_STATICS::NewProp_Delta = { "Delta", nullptr, (EPropertyFlags)0x0010000000000080, UECodeGen_Private::EPropertyGenFlags::Int, nullptr, nullptr, 1, STRUCT_OFFSET(AnimatableGaussianSplattingComponent_eventStepFrame_Parms, Delta), METADATA_PARAMS(0, nullptr) };
+const UECodeGen_Private::FPropertyParamsBase* const UHT_STATICS::PropPointers[] = {
+	(const UECodeGen_Private::FPropertyParamsBase*)&UHT_STATICS::NewProp_Delta,
+};
+static_assert(UE_ARRAY_COUNT(UHT_STATICS::PropPointers) < 2048);
+// ********** End Function StepFrame Property Definitions ******************************************
+const UECodeGen_Private::FFunctionParams UHT_STATICS::FuncParams = { { (FTypeConstructFunc*)Z_Construct_UClass_UAnimatableGaussianSplattingComponent, nullptr, "StepFrame", UHT_STATICS::PropPointers, UE_ARRAY_COUNT(UHT_STATICS::PropPointers), DataSizeOf<UHT_STATICS::AnimatableGaussianSplattingComponent_eventStepFrame_Parms>(), RF_Public|RF_Transient|RF_MarkAsNative, (EFunctionFlags)0x04020401, 0, 0, METADATA_PARAMS(UE_ARRAY_COUNT(UHT_STATICS::Type_MetaData), UHT_STATICS::Type_MetaData)},  };
+static_assert(sizeof(UHT_STATICS::AnimatableGaussianSplattingComponent_eventStepFrame_Parms) < MAX_uint16);
+UFunction* Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_StepFrame(ETypeConstructPhase Phase)
+{
+	static UFunction* ReturnFunction = nullptr;
+	if (!ReturnFunction)
+	{
+		UECodeGen_Private::ConstructUFunction(&ReturnFunction, UHT_STATICS::FuncParams);
+	}
+	return ReturnFunction;
+}
+#undef UHT_STATICS
+DEFINE_FUNCTION(UAnimatableGaussianSplattingComponent::execStepFrame)
+{
+	P_GET_PROPERTY(FIntProperty,Z_Param_Delta);
+	P_FINISH;
+	P_NATIVE_BEGIN;
+	P_THIS->StepFrame(Z_Param_Delta);
+	P_NATIVE_END;
+}
+// ********** End Class UAnimatableGaussianSplattingComponent Function StepFrame *******************
+
 // ********** Begin Class UAnimatableGaussianSplattingComponent Function Stop **********************
 #ifdef UHT_STATICS
 #error UHT_STATICS already defined
@@ -520,24 +685,30 @@ struct UHT_STATICS
 // ********** End Class UAnimatableGaussianSplattingComponent constinit property declarations ******
 	static constexpr UE::CodeGen::FClassNativeFunction Funcs[] = {
 		{ .NameUTF8 = UTF8TEXT("CanPlay"), .Pointer = &UAnimatableGaussianSplattingComponent::execCanPlay },
+		{ .NameUTF8 = UTF8TEXT("GetPlaybackRate"), .Pointer = &UAnimatableGaussianSplattingComponent::execGetPlaybackRate },
 		{ .NameUTF8 = UTF8TEXT("IsPlaying"), .Pointer = &UAnimatableGaussianSplattingComponent::execIsPlaying },
 		{ .NameUTF8 = UTF8TEXT("Pause"), .Pointer = &UAnimatableGaussianSplattingComponent::execPause },
 		{ .NameUTF8 = UTF8TEXT("Play"), .Pointer = &UAnimatableGaussianSplattingComponent::execPlay },
 		{ .NameUTF8 = UTF8TEXT("SeekToFrame"), .Pointer = &UAnimatableGaussianSplattingComponent::execSeekToFrame },
 		{ .NameUTF8 = UTF8TEXT("SetFrameIndex"), .Pointer = &UAnimatableGaussianSplattingComponent::execSetFrameIndex },
 		{ .NameUTF8 = UTF8TEXT("SetPlaybackFps"), .Pointer = &UAnimatableGaussianSplattingComponent::execSetPlaybackFps },
+		{ .NameUTF8 = UTF8TEXT("SetPlaybackRate"), .Pointer = &UAnimatableGaussianSplattingComponent::execSetPlaybackRate },
+		{ .NameUTF8 = UTF8TEXT("StepFrame"), .Pointer = &UAnimatableGaussianSplattingComponent::execStepFrame },
 		{ .NameUTF8 = UTF8TEXT("Stop"), .Pointer = &UAnimatableGaussianSplattingComponent::execStop },
 		{ .NameUTF8 = UTF8TEXT("UpdateFrameIndex"), .Pointer = &UAnimatableGaussianSplattingComponent::execUpdateFrameIndex },
 	};
 	static FTypeConstructFunc* DependentSingletons[];
 	static constexpr FClassFunctionLinkInfo FuncInfo[] = {
 		{ &Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_CanPlay, "CanPlay" }, // 10295a95d9060f02157965cfea60a70235278cad
+		{ &Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_GetPlaybackRate, "GetPlaybackRate" }, // a6c3b93b5de86be37d0aad3b26c03174b8ec9678
 		{ &Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_IsPlaying, "IsPlaying" }, // eac35d33429d47375a23bcba9251774fb8bcbfd3
 		{ &Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_Pause, "Pause" }, // dd2c5bfce66073b403aa62e808c6b3ce59e97950
 		{ &Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_Play, "Play" }, // 2e3aab8e5427421dc386d2409b48a7d23fb2c8da
 		{ &Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_SeekToFrame, "SeekToFrame" }, // 7b44015ae38776ded97220943b29b9ecdc6576c0
 		{ &Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_SetFrameIndex, "SetFrameIndex" }, // 4ba4a543ee4a27c3c5727e72547dfcea5c875551
 		{ &Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_SetPlaybackFps, "SetPlaybackFps" }, // 69a44bb7506a4a48d3cf960299242aaf93f9821d
+		{ &Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_SetPlaybackRate, "SetPlaybackRate" }, // 78de423927bfa6b85ffcceab9c88e9b7d02a2f83
+		{ &Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_StepFrame, "StepFrame" }, // 9c6ffe94ec3395493b1047acd205d8b1b814fbc6
 		{ &Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_Stop, "Stop" }, // 5e5991a43ce5340cb24d5dbd4aa5afacb93eae6f
 		{ &Z_Construct_UFunction_UAnimatableGaussianSplattingComponent_UpdateFrameIndex, "UpdateFrameIndex" }, // 36cf3cf75370040de259c4deeaf477a5e11424db
 	};
@@ -630,10 +801,10 @@ UAnimatableGaussianSplattingComponent::~UAnimatableGaussianSplattingComponent() 
 struct UHT_STATICS
 {
 	static constexpr FClassRegisterCompiledInInfo ClassInfo[] = {
-		{ Z_Construct_UClass_UAnimatableGaussianSplattingComponent, TEXT("UAnimatableGaussianSplattingComponent"), &Z_Registration_Info_UClass_UAnimatableGaussianSplattingComponent, CONSTRUCT_RELOAD_VERSION_INFO(FClassReloadVersionInfo, sizeof(UAnimatableGaussianSplattingComponent), 1848278386U) },
+		{ Z_Construct_UClass_UAnimatableGaussianSplattingComponent, TEXT("UAnimatableGaussianSplattingComponent"), &Z_Registration_Info_UClass_UAnimatableGaussianSplattingComponent, CONSTRUCT_RELOAD_VERSION_INFO(FClassReloadVersionInfo, sizeof(UAnimatableGaussianSplattingComponent), 3646886551U) },
 	};
 }; // UHT_STATICS 
-static FRegisterCompiledInInfo Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_AnimatableGaussianSplattingComponent_h__Script_MLSLabsRenderer_bf8fc12bc7c726796e5a6c14ecf29fef6d8cab38{
+static FRegisterCompiledInInfo Z_CompiledInDeferFile_FID_hezhiwu_git_GSPlugin_Publish_PluginRelease_MLSLabsRenderer_HostProject_Plugins_MLSLabsRenderer_Source_MLSLabsRenderer_Public_AnimatableGaussianSplattingComponent_h__Script_MLSLabsRenderer_9492ee1ddf36348519246bba32add12e90815c0c{
 	TEXT("/Script/MLSLabsRenderer"),
 	UHT_STATICS::ClassInfo, UE_ARRAY_COUNT(UHT_STATICS::ClassInfo),
 	nullptr, 0,

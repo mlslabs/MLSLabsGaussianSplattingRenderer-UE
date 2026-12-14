@@ -1,0 +1,110 @@
+// Copyright 2026 MaLanShan Audio & Video Laboratory. All Rights Reserved.
+// Optional PPT1, wave-cull, color-only specialization. No subgroup size or wave intrinsics required.
+
+// Half-open bounds on the 8x8 lattice of odd pixel coordinates. This is only a way to avoid calling
+// RejectContribCenter; it never replaces its R2/alpha decision. Unbounded/ill-conditioned inputs use
+// the whole lattice, still subject to the original quadrants.
+void SparseCentroidBounds(float2 Center, float2 InvU, float2 InvV, float2 TileOrigin, float CutR2,
+	out uint2 Lo, out uint2 End)
+{
+	Lo = 0u;
+	End = 8u;
+	float2 C = Center - TileOrigin;
+	float2 M = max(abs(InvU), abs(InvV));
+	float MaxInv = max(M.x, M.y);
+	float Det = abs(InvU.x * InvV.y - InvU.y * InvV.x);
+	// Bit comparisons reject NaNs/Infs even under finite-math optimizations. Keep centroid
+	// coordinates exactly representable, products bounded and the determinant well conditioned.
+	if (all(TileOrigin <= 8388592.0) && all(asuint(abs(C)) <= asuint(256.0))
+		&& all(asuint(abs(InvU)) <= asuint(16.0)) && all(asuint(abs(InvV)) <= asuint(16.0))
+		&& asuint(CutR2) <= asuint(64.0) && Det > max(1e-6, MaxInv * MaxInv / 1024.0))
+	{
+		// If fp32 U^2+V^2 < CutR2, each ideal dot is within sqrt(CutR2)+1/256:
+		// |delta| <= 272, |coeff| <= 16, so rounding the subtraction, both products, sum
+		// and squared-radius comparison costs < 0.002 in either dot (with or without FMA).
+		// Inverting the 2x2 with an L1 bound is looser than an ellipse AABB, but has no
+		// axis-orthogonality assumption. The determinant test bounds its relative error
+		// below 0.0002; 1.001 also covers fp32 sqrt, division and extent arithmetic.
+		float ExtentScale = ((sqrt(CutR2) + 0.00390625) * 1.001) / Det;
+		float2 Radius = (abs(InvU.yx) + abs(InvV.yx)) * ExtentScale;
+		// Extra 0.01 pixel covers conversion to tile-relative lattice coordinates.
+		Lo = uint2(clamp(ceil((C - Radius - 1.01) * 0.5), 0.0, 8.0));
+		End = uint2(clamp(floor((C + Radius - 0.99) * 0.5) + 1.0, 0.0, 8.0));
+	}
+}
+
+uint2 SparseCentroidMask(uint Cull, uint RgbaBA, float2 Center, float2 InvU, float2 InvV, float2 TileOrigin)
+{
+	if ((Cull & 15u) == 0u)
+	{
+		return uint2(0u, 0u);
+	}
+	if (ContribCull == 0u)
+	{
+		// Normally excluded by the dispatch gate. The pixel loop still tests GCull.
+		return uint2(~0u, ~0u);
+	}
+	uint2 Lo, End;
+	float CutR2 = asfloat(Cull);
+	SparseCentroidBounds(Center, InvU, InvV, TileOrigin, CutR2, Lo, End);
+	uint XBits = ((1u << End.x) - 1u) & ~((1u << Lo.x) - 1u);
+	uint2 Result = 0u;
+	[loop] for (uint Y = Lo.y; Y < End.y; ++Y)
+	{
+		uint Q = Cull >> ((Y >> 2u) * 2u);
+		uint Candidates = XBits & (((Q & 1u) != 0u ? 15u : 0u) | ((Q & 2u) != 0u ? 240u : 0u));
+		uint Row = 0u;
+		[loop] for (; Candidates != 0u; Candidates &= Candidates - 1u)
+		{
+			uint X = (uint)firstbitlow(Candidates);
+			float2 Centroid = TileOrigin + float2(uint2(X, Y) * 2u + 1u);
+			if (!RejectContribCenter(Center, InvU, InvV, RgbaBA, Centroid, CutR2))
+			{
+				Row |= 1u << X;
+			}
+		}
+		Row <<= (Y & 3u) * 8u;
+		if (Y < 4u) { Result.x |= Row; } else { Result.y |= Row; }
+	}
+	return Result;
+}
+
+// One owner per 8 splats x 8 centroids; transpose in registers (swap 1x1, 2x2, 4x4 blocks).
+// Every output word is overwritten, including a partial final window, without atomics or clearing.
+void TransposeSparseCentroids(uint GroupIndex, uint BatchCount)
+{
+	uint Row = GroupIndex & 7u;
+	uint First = GroupIndex & ~7u;
+	if (First < BatchCount)
+	{
+		uint Base = (Row >> 2u) * TILE_PIXELS + First;
+		uint Shift = (Row & 3u) * 8u;
+		uint2 Bits = 0u;
+		[unroll] for (uint I = 0u; I < 4u; ++I)
+		{
+			uint2 Bytes = uint2(GSparseCentroids[Base + I], GSparseCentroids[Base + I + 4u]);
+			Bits |= ((Bytes >> Shift) & 255u) << (I * 8u);
+		}
+		uint2 T = (Bits ^ (Bits >> 7u)) & 0x00aa00aau;
+		Bits ^= T ^ (T << 7u);
+		T = (Bits ^ (Bits >> 14u)) & 0x0000ccccu;
+		Bits ^= T ^ (T << 14u);
+		uint H = (Bits.x ^ (Bits.y << 4u)) & 0xf0f0f0f0u;
+		uint Slot = GroupIndex * 2u;
+		GContribKeep[Slot] = Bits.x ^ H;
+		GContribKeep[Slot + 1u] = Bits.y ^ (H >> 4u);
+	}
+	GroupMemoryBarrierWithGroupSync();
+}
+
+uint SparseKeepByte(uint First, uint Group2)
+{
+	return (GContribKeep[First * 2u + (Group2 >> 2u)] >> ((Group2 & 3u) * 8u)) & 255u;
+}
+
+// firstbitlow plus clearing the lowest bit enumerates surviving J in the original blend order.
+// Once a pixel is done it need not scan subsequent words; batch barriers remain unconditional.
+#define FOR_EACH_RASTER_SPLAT(Count, Group2) \
+	for (uint First = 0u; !bDone && First < Count; First += 8u) \
+		for (uint Keep = SparseKeepByte(First, Group2), J = First + (uint)firstbitlow(Keep); \
+			!bDone && Keep != 0u; Keep &= Keep - 1u, J = First + (uint)firstbitlow(Keep))

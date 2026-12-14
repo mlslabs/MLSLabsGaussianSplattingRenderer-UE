@@ -4,6 +4,7 @@
 	{
 		"MLSLabsRenderer": "UnrealEditor-MLSLabsRenderer.dll",
 		"MLSLabsRendererImporter": "UnrealEditor-MLSLabsRendererImporter.dll",
-		"MLSLabsWebP": "UnrealEditor-MLSLabsWebP.dll"
+		"MLSLabsWebP": "UnrealEditor-MLSLabsWebP.dll",
+		"MLSLabsZstd": "UnrealEditor-MLSLabsZstd.dll"
 	}
 }

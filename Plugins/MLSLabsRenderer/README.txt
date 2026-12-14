@@ -1,3 +1,17 @@
+Pro_V2.1.2.1
+1. Compatible with Movie Render Queue. Supports rendering RGB images of Gaussian splatting and 3D content, as well as outputting Gaussian splatting RGBA images with alpha only.
+2. Optimized and improved the Android rendering frame rate. On the Pico 4U, the average rendering frame rate for 100,000-level Gaussian points has been increased to 45fps+.
+3. Optimized and improved the desktop version rendering frame rate.
+
+Pro_V2.1.1.1
+1. Support .mlslabs v3 format.
+
+Pro_V2.1.0.1
+1. Added an API for retrieving the current time.
+2. Added frame-by-frame playback: forward playback stops when it reaches the first frame, and backward playback stops when it reaches the last frame.
+3. Added AB loop playback.
+4. Added playback speed control, with a speed range of 0.3x–3.0x.
+
 Pro_V2.1.0.0
 1. Rendering pipeline upgraded, with full support for Windows/Linux/Android, multi-GPU support, and support for Nvidia/AMD/mobile GPUs;
 2. The packaged Android APK can be installed and run directly on Pico all-in-one headsets, and also supports streaming mode;
