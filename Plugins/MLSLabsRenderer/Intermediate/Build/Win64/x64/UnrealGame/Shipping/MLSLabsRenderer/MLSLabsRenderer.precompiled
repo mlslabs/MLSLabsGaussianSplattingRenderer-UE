@@ -27,7 +27,10 @@
 		"MLSLabsRendererSlateStyle.cpp.obj",
 		"MLSLabsRendererSubsystem.cpp.obj",
 		"MLSLabsSogReader.cpp.obj",
+		"MLSLabsSplatInstances.cpp.obj",
 		"MLSLabsWatermark.cpp.obj",
+		"MLSLabsXRLogin.cpp.obj",
+		"MLSLabsXRLoginInput.cpp.obj",
 		"NoPhysicsPrimitiveComponent.cpp.obj",
 		"WatermarkShaderEmbedded.cpp.obj"
 	]

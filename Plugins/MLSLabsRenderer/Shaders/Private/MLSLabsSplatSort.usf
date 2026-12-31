@@ -5,6 +5,13 @@
 #include "/Engine/Public/Platform.ush"
 #include "/Engine/Private/Common.ush"
 
+#ifndef MLSLABS_INSTANCE_SORT
+#define MLSLABS_INSTANCE_SORT 0
+#endif
+#if MLSLABS_INSTANCE_SORT
+#include "/Plugin/MLSLabsRenderer/Private/Android/MLSLabsSplatInstances.ush"
+#endif
+
 StructuredBuffer<float4> PackedSplat;
 StructuredBuffer<uint> LiveIndices;
 RWBuffer<uint> LiveCount;
@@ -36,7 +43,13 @@ uint Scheme1Limit()
 
 uint GetDepthBin(uint PackedIndex)
 {
+#if MLSLABS_INSTANCE_SORT
+	uint Row;
+	uint Point = ResolveInstanceSample(PackedIndex, Row);
+	float Depth = dot(float4(PackedSplat[Point * 3u].xyz, 1.0), InstanceData[Row + 4u]);
+#else
 	float Depth = dot(PackedSplat[PackedIndex * 3u].xyz, LocalDepthDirection);
+#endif
 	return DepthScale > 0.0
 		? uint(clamp(floor((DepthMaximum - Depth) * DepthScale), 0, int(BinCount - 1u)))
 		: 0u;

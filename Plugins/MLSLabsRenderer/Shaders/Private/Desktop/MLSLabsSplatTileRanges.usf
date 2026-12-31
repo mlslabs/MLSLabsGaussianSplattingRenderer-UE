@@ -7,6 +7,8 @@ StructuredBuffer<uint> Meta;
 StructuredBuffer<uint> SortedTileKeys;
 RWStructuredBuffer<uint> RWTileRanges;
 uint NumTiles;
+uint TileShift;
+uint HeavyFirst;
 
 // RWTileRanges[2t], [2t+1] = begin, end of tile t in the sorted pairs (pre-cleared to 0).
 [numthreads(LINEAR_GROUP_SIZE, 1, 1)]
@@ -16,11 +18,11 @@ void TileRangesCS(uint3 DispatchThreadId : SV_DispatchThreadID)
 	uint Stride = LinearGroupCount(Pairs) * LINEAR_GROUP_SIZE;
 	for (uint Index = DispatchThreadId.x; Index < Pairs; Index += Stride)
 	{
-		uint Tile = min(SortedTileKeys[Index], NumTiles);
+		uint Tile = min(SortedTileKeys[Index] >> TileShift, NumTiles);
 		uint PrevTile = 0xffffffffu;
 		if (Index > 0u)
 		{
-			PrevTile = min(SortedTileKeys[Index - 1u], NumTiles);
+			PrevTile = min(SortedTileKeys[Index - 1u] >> TileShift, NumTiles);
 		}
 		if (Tile != PrevTile)
 		{
@@ -38,4 +40,85 @@ void TileRangesCS(uint3 DispatchThreadId : SV_DispatchThreadID)
 			RWTileRanges[Tile * 2u + 1u] = Pairs;
 		}
 	}
+}
+
+// Persistent raster: like the mobile lower-bound path, reserve once per
+// 256 tiles and put longer lists first. No wave size or arrival order assumed.
+RWStructuredBuffer<uint> RWTileQueue;
+groupshared uint GStarts[LINEAR_GROUP_SIZE + 1u];
+groupshared uint GDense, GLight, GBase;
+groupshared uint GBins[4];
+
+uint FirstPair(uint Tile, uint Pairs)
+{
+	uint Lo = 0u, Hi = Pairs;
+	while (Lo < Hi)
+	{
+		uint Mid = (Lo + Hi) >> 1u;
+		if ((SortedTileKeys[Mid] >> TileShift) < Tile) Lo = Mid + 1u;
+		else Hi = Mid;
+	}
+	return Lo;
+}
+
+[numthreads(LINEAR_GROUP_SIZE, 1, 1)]
+void TileWorkCS(uint3 Id : SV_DispatchThreadID, uint Lane : SV_GroupIndex)
+{
+	uint Tile = Id.x;
+	uint Pairs = Meta[META_PAIRS];
+	// The lower bound of NumTiles excludes padding even in the last tile.
+	uint Begin = FirstPair(min(Tile, NumTiles), Pairs);
+	GStarts[Lane] = Begin;
+	if (Lane < 4u) GBins[Lane] = 0u;
+	if (Lane == 0u)
+	{
+		GDense = GLight = 0u;
+		GStarts[LINEAR_GROUP_SIZE] = FirstPair(min(Tile + LINEAR_GROUP_SIZE, NumTiles), Pairs);
+	}
+	GroupMemoryBarrierWithGroupSync();
+	uint End = GStarts[Lane + 1u];
+	uint Local = 0u;
+	// InstantGS-style approximate heavy-first order. Stage one reservation per
+	// nonempty bin per group. Include empty tiles so partial targets need no clear.
+	if (HeavyFirst != 0u)
+	{
+		uint Count = End - Begin;
+		uint Bin = Count >= 1024u ? 0u : Count >= 256u ? 1u : Count >= 64u ? 2u : 3u;
+		if (Tile < NumTiles)
+		{
+			RWTileRanges[2u * Tile] = Begin;
+			RWTileRanges[2u * Tile + 1u] = End;
+			InterlockedAdd(GBins[Bin], 1u, Local);
+		}
+		GroupMemoryBarrierWithGroupSync();
+		if (Lane < 4u)
+		{
+			uint Base = 0u;
+			if (GBins[Lane] != 0u)
+				InterlockedAdd(RWTileQueue[Lane], GBins[Lane], Base);
+			GBins[Lane] = Base;
+		}
+		GroupMemoryBarrierWithGroupSync();
+		if (Tile < NumTiles)
+			RWTileQueue[4u + Bin * NumTiles + GBins[Bin] + Local] = Tile;
+		return;
+	}
+	bool Dense = End - Begin >= TILE_PIXELS;
+	if (Begin < End)
+	{
+		RWTileRanges[2u * Tile] = Begin;
+		RWTileRanges[2u * Tile + 1u] = End;
+		if (Dense) InterlockedAdd(GDense, 1u, Local);
+		else InterlockedAdd(GLight, 1u, Local);
+	}
+	GroupMemoryBarrierWithGroupSync();
+	if (Lane == 0u)
+	{
+		uint Base;
+		InterlockedAdd(RWTileQueue[0], GDense + GLight, Base);
+		GBase = Base;
+	}
+	GroupMemoryBarrierWithGroupSync();
+	if (Begin < End)
+		RWTileQueue[2u + GBase + (Dense ? 0u : GDense) + Local] = Tile;
 }

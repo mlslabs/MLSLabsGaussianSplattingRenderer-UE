@@ -19,9 +19,24 @@
 #define SCAN_ITEMS 4u
 #define SCAN_BLOCK (SCAN_GROUP_SIZE * SCAN_ITEMS)
 #define RS_RADIX 256u
+
+// ERadixLayout: 0 reference, 1 local scatter, 2 compact reference. Keep the
+// partition size identical for indirect args, ranges, and all sort stages.
+#ifndef MLSLABS_MOBILE_RADIX_LAYOUT
+#define MLSLABS_MOBILE_RADIX_LAYOUT 0
+#endif
+#ifndef MLSLABS_MOBILE_LOCAL_RADIX
+#define MLSLABS_MOBILE_LOCAL_RADIX (MLSLABS_MOBILE_RADIX_LAYOUT == 1)
+#endif
+#if MLSLABS_SPLAT_MOBILE && MLSLABS_MOBILE_RADIX_LAYOUT == 2
+// Downsweep uses 13 KiB instead of 22 KiB. The smaller histogram cannot
+// hold a whole partition for local scatter, so use the direct scatter path.
+#define RS_GROUP 256u
+#else
 #define RS_GROUP 512u
-#define RS_DIVISION 8u
-#define RS_PARTITION (RS_GROUP * RS_DIVISION)
+#endif
+#define RS_PARTITION 4096u
+#define RS_DIVISION (RS_PARTITION / RS_GROUP)
 #define RS_BANK_WIDTH 32u
 #define RS_NUM_BANKS (RS_GROUP / RS_BANK_WIDTH)
 #define RS_HIST_STRIDE (RS_NUM_BANKS + 1u)
@@ -29,10 +44,6 @@
 
 // All three Android radix stages must select the same layout in a pass.
 // The stride is the *live* partition count from Meta, not the allocation capacity.
-#ifndef MLSLABS_MOBILE_LOCAL_RADIX
-#define MLSLABS_MOBILE_LOCAL_RADIX 0
-#endif
-
 #if MLSLABS_SPLAT_MOBILE
 uint RadixPartitionHistogramIndex(uint Partition, uint Digit, uint PartitionCount)
 {
@@ -120,8 +131,11 @@ float GetPixelAlpha(float SplatAlpha, float R2)
 
 #else
 
-// Depth and tile sorts both carry the projected slot as the value.
-#define RS_SORT_VALUES 1
+// Only desktop tile pairs with enough spare bits can omit the payload buffer.
+#ifndef MLSLABS_PACKED_PAIRS
+#define MLSLABS_PACKED_PAIRS 0
+#endif
+#define RS_SORT_VALUES (!MLSLABS_PACKED_PAIRS)
 
 // Visible-count indirect args (uint offsets), mirrored in MLSLabsDesktopSplatRaster.cpp.
 #define VISIBLE_ARGS_SORT 0u
@@ -139,9 +153,33 @@ static const float MIN_TRANSMITTANCE = 1.0e-4;
 // NEAR_CLIP 0.01 m in UE centimetres.
 static const float NEAR_CLIP_CM = 1.0;
 
+float AlphaCutPower(float Opacity)
+{
+	return log(max(Opacity, ALPHA_THRESHOLD) / ALPHA_THRESHOLD);
+}
+
 float PowerThresholdForOpacity(float Opacity)
 {
-	return max(MAX_POWER_THRESHOLD, log(max(Opacity, ALPHA_THRESHOLD) / ALPHA_THRESHOLD));
+	return max(MAX_POWER_THRESHOLD, AlphaCutPower(Opacity));
+}
+
+// Outward slack for log/exp rounding at the alpha cutoff, only for culling.
+static const float ALPHA_CUT_SLACK = 0.001;
+
+bool ConservativePixelRadius(float3 Conic, float Power, out float2 Radius)
+{
+	Radius = 0.0;
+	// Sigma = (a*x*x + c*y*y)/2 + b*x*y. Shrink both diagonals before
+	// inversion to bound it from below even with fp32 cancellation in the
+	// pixel shader (2*abs(b*x*y) <= a*x*x+c*y*y for a positive conic).
+	float AC = Conic.x * Conic.z;
+	float BB = Conic.y * Conic.y;
+	float DetLo = (AC - BB) - 0.0001 * (AC + BB);
+	if (!(Conic.x > 0 && Conic.z > 0 && DetLo > 1e-12 && DetLo > AC * 0.001)
+		|| !AllFinite(float4(AC, BB, Power, DetLo)))
+		return false;
+	Radius = sqrt((2.0002 * Power / DetLo) * Conic.zx);
+	return true;
 }
 
 float ExtendFromOpacity(float Opacity)

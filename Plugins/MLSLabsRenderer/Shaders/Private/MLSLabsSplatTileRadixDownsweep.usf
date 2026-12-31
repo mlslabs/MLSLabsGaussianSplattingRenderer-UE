@@ -17,6 +17,66 @@ uint CountIndex;
 uint RadixShift;
 uint RadixPass;
 
+#if MLSLABS_SPLAT_MOBILE && MLSLABS_MOBILE_RADIX_LAYOUT == 3
+// Each digit owns eight 32-bit membership masks. A bit is an input position,
+// not a hardware wave lane: the result is independent of atomic arrival order.
+#define MASK_THREADS 256u
+#define MASK_BANKS (MASK_THREADS / 32u)
+groupshared uint GMembers[RS_RADIX * (MASK_BANKS + 1u)];
+
+[numthreads(MASK_THREADS, 1, 1)]
+void RadixDownsweepCS(uint3 GroupId : SV_GroupID, uint Thread : SV_GroupIndex)
+{
+	uint Count = Meta[CountIndex];
+	uint Start = GroupId.x * RS_PARTITION;
+	if (Start >= Count) return;
+	uint Partitions = (Count + RS_PARTITION - 1u) / RS_PARTITION;
+	uint Cursor = GlobalHistogram[RS_RADIX * RadixPass + Thread]
+		+ PartitionHistogram[RadixPartitionHistogramIndex(GroupId.x, Thread, Partitions)];
+	uint Bit = 1u << (Thread & 31u);
+	uint Bank = Thread >> 5u;
+	uint Row = Thread * (MASK_BANKS + 1u);
+	uint Keys[RS_PARTITION / MASK_THREADS];
+	[unroll] for (uint K = 0u; K < RS_PARTITION / MASK_THREADS; ++K)
+	{
+		uint Index = Start + K * MASK_THREADS + Thread;
+		Keys[K] = Index < Count ? KeysIn[Index] : ~0u;
+	}
+	[unroll] for (uint Slot = 0u; Slot < RS_PARTITION / MASK_THREADS; ++Slot)
+	{
+		uint Index = Start + Slot * MASK_THREADS + Thread;
+		uint Key = Keys[Slot];
+		uint Digit = (Key >> RadixShift) & 255u;
+		uint Address = Digit * (MASK_BANKS + 1u) + Bank;
+		[unroll] for (uint I = 0u; I < MASK_BANKS; ++I)
+			GMembers[Row + I] = 0u;
+		GroupMemoryBarrierWithGroupSync();
+		InterlockedOr(GMembers[Address], Bit);
+		GroupMemoryBarrierWithGroupSync();
+
+		uint Pred = countbits(GMembers[Address] & (Bit - 1u));
+		GroupMemoryBarrierWithGroupSync();
+		// After every lane has its within-bank rank, replace each mask with
+		// the absolute start of that bank. One thread owns a whole digit.
+		[unroll] for (uint B = 0u; B < MASK_BANKS; ++B)
+		{
+			uint N = countbits(GMembers[Row + B]);
+			GMembers[Row + B] = Cursor;
+			Cursor += N;
+		}
+		GroupMemoryBarrierWithGroupSync();
+		uint Dest = GMembers[Address] + Pred;
+		GroupMemoryBarrierWithGroupSync();
+		if (Index < Count && Dest < Count)
+		{
+			RWKeysOut[Dest] = Key;
+#if RS_SORT_VALUES
+			RWValuesOut[Dest] = ValuesIn[Index];
+#endif
+		}
+	}
+}
+#else
 groupshared uint GBankHistogram[RS_HIST_SIZE];
 groupshared uint GSlotDigits[RS_GROUP];
 groupshared uint GConsumed[RS_RADIX];
@@ -197,3 +257,4 @@ void RadixDownsweepCS(uint3 GroupId : SV_GroupID, uint GroupIndex : SV_GroupInde
 	}
 #endif
 }
+#endif

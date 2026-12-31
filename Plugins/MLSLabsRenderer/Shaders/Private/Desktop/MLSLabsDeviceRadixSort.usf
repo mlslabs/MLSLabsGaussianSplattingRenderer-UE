@@ -102,8 +102,12 @@ void DeviceRadixUpsweepCS(uint3 Group : SV_GroupID, uint T : SV_GroupIndex)
 }
 
 // A hardware wave's SV_GroupIndex / lane mapping is not specified in SM6.
-// Reserve an ordinal and a contiguous logical span per wave, in one atomic.
-// Low 16 bits count threads, high 16 bits count waves (both <= 256).
+// Reserve threads, wave ordinal and ballot banks in the same order. A group
+// has <=256 threads, <=256 waves and <=1024 ballot words, even with holes.
+// Each wave reserves its own width; no group-wide width assumption.
+#define DRS_WAVE_SHIFT 10u
+#define DRS_BANK_SHIFT 20u
+#define DRS_TICKET_MASK 1023u
 groupshared uint GWaveTickets;
 groupshared uint GWaveTotals[DRS_GROUP];
 groupshared uint GGroupTotal;
@@ -112,6 +116,7 @@ struct FDeviceWave
 {
 	uint Ordinal;
 	uint First;
+	uint FirstBank;
 	uint Lane;   // Compact index among active lanes.
 	uint Width;  // Actual active lanes, including in an incomplete wave.
 };
@@ -124,12 +129,14 @@ FDeviceWave ReserveDeviceWave(uint T)
 	FDeviceWave W;
 	W.Width = WaveActiveCountBits(true);
 	W.Lane = WavePrefixCountBits(true);
+	const uint Words = (WaveGetLaneCount() + 31u) / 32u;
 	uint Ticket = 0u;
 	if (WaveIsFirstLane())
-		InterlockedAdd(GWaveTickets, (1u << 16u) + W.Width, Ticket);
+		InterlockedAdd(GWaveTickets, (Words << DRS_BANK_SHIFT) + (1u << DRS_WAVE_SHIFT) + W.Width, Ticket);
 	Ticket = WaveReadLaneFirst(Ticket);
-	W.Ordinal = Ticket >> 16u;
-	W.First = Ticket & 65535u;
+	W.FirstBank = Ticket >> DRS_BANK_SHIFT;
+	W.Ordinal = (Ticket >> DRS_WAVE_SHIFT) & DRS_TICKET_MASK;
+	W.First = Ticket & DRS_TICKET_MASK;
 	GroupMemoryBarrierWithGroupSync();
 	return W;
 }
@@ -146,7 +153,7 @@ uint DeviceExclusiveScan(FDeviceWave W, uint V, out uint Total)
 	if (W.Ordinal == 0u)
 	{
 		uint Carry = 0u;
-		const uint NumWaves = GWaveTickets >> 16u;
+		const uint NumWaves = (GWaveTickets >> DRS_WAVE_SHIFT) & DRS_TICKET_MASK;
 		for (uint Base = 0u; Base < NumWaves; Base += W.Width)
 		{
 			const uint I = Base + W.Lane;
@@ -219,9 +226,8 @@ void DeviceRadixDownsweepCS(uint3 Group : SV_GroupID, uint T : SV_GroupIndex)
 	// its ballot-word ordinal. Thus scheduling order can never break ties.
 	const uint HWLane = WaveGetLaneIndex();
 	const uint Word = HWLane >> 5u;
-	const uint Words = (WaveGetLaneCount() + 31u) / 32u;
-	const uint BankCount = (GWaveTickets >> 16u) * Words;
-	const uint Bank = W.Ordinal * Words + Word;
+	const uint BankCount = GWaveTickets >> DRS_BANK_SHIFT;
+	const uint Bank = W.FirstBank + Word;
 	const uint Active = WaveActiveBallot(true)[Word];
 	const uint Earlier = (1u << (HWLane & 31u)) - 1u;
 	const uint BankLane = countbits(Active & Earlier);
@@ -240,7 +246,10 @@ void DeviceRadixDownsweepCS(uint3 Group : SV_GroupID, uint T : SV_GroupIndex)
 			if (DeviceDigit(Key) == T)
 			{
 				RWKeysOut[Dest] = Key;
-				RWValuesOut[Dest++] = ValuesIn[Start + I];
+#if RS_SORT_VALUES
+				RWValuesOut[Dest] = ValuesIn[Start + I];
+#endif
+				++Dest;
 			}
 		}
 		return;
@@ -255,8 +264,8 @@ void DeviceRadixDownsweepCS(uint3 Group : SV_GroupID, uint T : SV_GroupIndex)
 	[unroll] for (uint R = 0u; R < DRS_ROWS; ++R)
 	{
 		const uint I = First + R * BankWidth;
-		// Dummy digit 255 goes *after* every real entry of that digit,
-		// including UINT_MAX; it never contributes to a device histogram.
+		// UINT_MAX has the largest digit, also for a partial high byte,
+		// and sorts after all real ties. It never enters a device histogram.
 		uint Key = 0xffffffffu;
 		if (I < Length)
 			Key = KeysIn[Start + I];
@@ -304,15 +313,21 @@ void DeviceRadixDownsweepCS(uint3 Group : SV_GroupID, uint T : SV_GroupIndex)
 		GScatter[Ranks[K]] = Keys[K];
 	GroupMemoryBarrierWithGroupSync();
 
+#if RS_SORT_VALUES
 	uint Destinations[DRS_ROWS];
+#endif
 	[unroll] for (uint K = 0u; K < DRS_ROWS; ++K)
 	{
 		const uint I = T + K * DRS_GROUP;
 		const uint Key = GScatter[I];
-		Destinations[K] = GDigitBase[DeviceDigit(Key)] + I;
+		const uint Dest = GDigitBase[DeviceDigit(Key)] + I;
+#if RS_SORT_VALUES
+		Destinations[K] = Dest;
+#endif
 		if (I < Length)
-			RWKeysOut[Destinations[K]] = Key;
+			RWKeysOut[Dest] = Key;
 	}
+#if RS_SORT_VALUES
 	GroupMemoryBarrierWithGroupSync();
 
 	[unroll] for (uint K = 0u; K < DRS_ROWS; ++K)
@@ -328,4 +343,5 @@ void DeviceRadixDownsweepCS(uint3 Group : SV_GroupID, uint T : SV_GroupIndex)
 		if (I < Length)
 			RWValuesOut[Destinations[K]] = GScatter[I];
 	}
+#endif
 }
