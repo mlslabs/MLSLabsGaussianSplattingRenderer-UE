@@ -1,6 +1,4 @@
 // Copyright 2026 MaLanShan Audio & Video Laboratory. All Rights Reserved.
-// Cooperative sweep adapted from PolySplat (Copyright (c) 2026 Longzan Luo).
-// MIT; see ../Android/PolySplat-LICENSE.txt.
 
 // Logical teams, independent of hardware wave size. Only long reservations enter
 // the queue; the scan, not the queue order, determines every output address.

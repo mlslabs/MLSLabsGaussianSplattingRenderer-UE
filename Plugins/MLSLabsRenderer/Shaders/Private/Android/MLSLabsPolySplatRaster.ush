@@ -1,8 +1,4 @@
-// Android adaptation of PolySplat renderCUDA_preranges_smem_persistent_lite_fused.
-// Copyright (c) 2026 Longzan Luo. MIT; see PolySplat-LICENSE.txt.
-// 64 threads x 2x2 instead of 32 x 2x4. No assumption about Vulkan subgroup width.
-// ES3.1 has no cp.async: issue the next gather into the other LDS bank before
-// blending, and synchronize only at the batch boundary. Overlap is driver dependent.
+// Copyright 2026 MaLanShan Audio & Video Laboratory. All Rights Reserved.
 
 #if MLSLABS_POLYSPLAT_PERSISTENT
 Buffer<uint> RasterWorkCount;

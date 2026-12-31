@@ -1,5 +1,4 @@
 // Copyright 2026 MaLanShan Audio & Video Laboratory. All Rights Reserved.
-// Optional PPT1, wave-cull, color-only specialization. No subgroup size or wave intrinsics required.
 
 // Half-open bounds on the 8x8 lattice of odd pixel coordinates. This is only a way to avoid calling
 // RejectContribCenter; it never replaces its R2/alpha decision. Unbounded/ill-conditioned inputs use

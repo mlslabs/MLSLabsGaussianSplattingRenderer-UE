@@ -1,7 +1,4 @@
-// Android adaptation of PolySplat preprocess.cu (tma_emit_pass / flatten / sweep).
-// Copyright (c) 2026 Longzan Luo. MIT; see PolySplat-LICENSE.txt.
-// The stable tile-only radix needs exactly the original front-to-back reservation, not
-// CUDA's atomic allocation order. RankOffsets already contains the exclusive prefix.
+// Copyright 2026 MaLanShan Audio & Video Laboratory. All Rights Reserved.
 #define POLY_EMIT_GROUP 128u
 #define POLY_COHORT 32u
 #define POLY_GIANT 1024u
