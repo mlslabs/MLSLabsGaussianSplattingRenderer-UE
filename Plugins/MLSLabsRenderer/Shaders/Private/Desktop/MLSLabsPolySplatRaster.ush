@@ -1,0 +1,148 @@
+// Desktop adaptation of the Android PolySplat staged raster and persistent scheduler.
+// Copyright (c) 2026 Longzan Luo. MIT; see ../Android/PolySplat-LICENSE.txt.
+// Keep the desktop conic, sample positions, blend thresholds and depth contract.
+
+void StageSplat(uint Dst, uint Index, uint End, float2 Origin)
+{
+	uint Axis = 0u;
+	if (Index < End)
+	{
+		uint Slot = SortedSlots[Index] & SlotMask;
+		float4 A = ProjA[Slot];
+		float4 B = ProjB[Slot];
+		uint RG = asuint(B.z), BO = asuint(B.w);
+		float Opacity = DecodeOpacity(BO);
+		float Cut = AlphaCutPower(Opacity);
+		float Power = max(MAX_POWER_THRESHOLD, Cut);
+		GSplatA[Dst] = A;
+		GSplatB[Dst] = float4(B.xy, Power, Opacity);
+		GSplatC[Dst] = float4(clamp(float3(f16tof32(RG & 65535u), f16tof32(RG >> 16u),
+			f16tof32(BO & 65535u)), 0.0, MAX_BLEND_COLOR), 0.0);
+		Axis = BlockAxes(A, B.x, TightAxes != 0u ? Cut + ALPHA_CUT_SLACK : Power, Origin);
+	}
+	// Tail lanes must replace stale bits before the next transpose.
+	GAxis[Dst] = Axis;
+}
+
+void RasterQuadTile(uint Tile, uint2 Origin, uint Lane)
+{
+	uint2 Quad = uint2(Lane & 7u, Lane >> 3u);
+	uint2 Pixel = Origin + 2u * Quad;
+	float4 Red = 0, Green = 0, Blue = 0, T = 1;
+	float4 Median = 0, Weighted = 0;
+	uint Begin = TileRanges[2u * Tile];
+	uint End = TileRanges[2u * Tile + 1u];
+	if (Begin < End)
+	{
+		if (Lane == 0u) GDoneCount = 0u;
+		uint Bank = 0u;
+		StageSplat(Lane, Begin + Lane, End, float2(Origin));
+		GroupMemoryBarrierWithGroupSync();
+		bool Done = false;
+		[loop] for (uint Base = Begin; Base < End; Base += POLY_BATCH)
+		{
+			uint Count = min(POLY_BATCH, End - Base);
+			GKeep[Lane] = TransposeAxes(Bank + Lane);
+			GroupMemoryBarrierWithGroupSync();
+			// Issue the next dependent gather before consuming the current bank.
+			uint Next = Base + POLY_BATCH;
+			if (Next < End)
+				StageSplat((Bank ^ POLY_BATCH) + Lane, Next + Lane, End, float2(Origin));
+
+			bool WasDone = Done;
+			// Fold four transpose bytes into one ordered bit scan. All padding
+			// lanes staged zero axes, including at the end of a partial tile.
+			[loop] for (uint First = 0u; !Done && First < Count; First += 32u)
+			{
+				uint Mask = 0u;
+				[unroll] for (uint Offset = 0u; Offset < 32u; Offset += 8u)
+				{
+					uint H = GKeep[First + Offset + Quad.x] & 255u;
+					uint V = GKeep[First + Offset + Quad.y] >> 8u;
+					Mask |= (H & V) << Offset;
+				}
+				[loop] for (; !Done && Mask; Mask &= Mask - 1u)
+				{
+					uint J = Bank + First + uint(firstbitlow(Mask));
+					float4 A = GSplatA[J], B = GSplatB[J];
+					float2 DX = float2(Pixel.x, Pixel.x + 1u) - A.x;
+					float2 DY = float2(Pixel.y, Pixel.y + 1u) - A.y;
+					float4 X = DX.xyxy, Y = DY.xxyy;
+					float4 Sigma = 0.5 * (A.z * X * X + B.x * Y * Y) + A.w * X * Y;
+					float4 Alpha = min(ALPHA_BLEND_MAX_OPACITY, B.w * exp(-Sigma));
+					float4 Weight;
+					[unroll] for (uint K = 0u; K < 4u; ++K)
+					{
+						// Negative T marks a terminated pixel. As on the scalar path, the
+						// terminating splat can set the median but adds no color or depth.
+						float A0 = Sigma[K] >= 0.0 && Sigma[K] <= B.z &&
+							Alpha[K] >= ALPHA_THRESHOLD ? Alpha[K] : 0.0;
+						float After = T[K] * (1.0 - A0);
+						if (Median[K] == 0.0 && T[K] > 0.5 && After <= 0.5) Median[K] = B.y;
+						Weight[K] = After < MIN_TRANSMITTANCE ? 0.0 : A0 * T[K];
+						T[K] = After < MIN_TRANSMITTANCE ? -abs(T[K]) : After;
+					}
+					float3 RGB = GSplatC[J].rgb;
+					Red += RGB.r * Weight;
+					Green += RGB.g * Weight;
+					Blue += RGB.b * Weight;
+					Weighted += B.y * Weight;
+					Done = all(T < 0.0);
+				}
+			}
+			if (Done && !WasDone) InterlockedAdd(GDoneCount, 1u);
+			GroupMemoryBarrierWithGroupSync();
+			if (GDoneCount == POLY_BATCH) break;
+			Bank ^= POLY_BATCH;
+		}
+	}
+	[unroll] for (uint I = 0u; I < 4u; ++I)
+	{
+		uint2 XY = Pixel + uint2(I & 1u, I >> 1u);
+		if (all(XY < uint2(ImageSize)))
+			StorePixel(XY, float3(Red[I], Green[I], Blue[I]), abs(T[I]), Median[I], Weighted[I]);
+	}
+}
+
+#if MLSLABS_DESKTOP_RASTER_MODE >= 3
+RWStructuredBuffer<uint> RWTileQueue;
+uint NumTiles;
+uint PersistentGroups;
+groupshared uint GTicket;
+#endif
+
+[numthreads(POLY_BATCH, 1, 1)]
+void TileRasterCS(uint3 Group : SV_GroupID, uint Lane : SV_GroupIndex)
+{
+#if MLSLABS_DESKTOP_RASTER_MODE == 4
+	uint Rank = Group.y * TilesX + Group.x;
+	uint B1 = RWTileQueue[0];
+	uint B2 = B1 + RWTileQueue[1];
+	uint B3 = B2 + RWTileQueue[2];
+	uint Bin = Rank < B1 ? 0u : Rank < B2 ? 1u : Rank < B3 ? 2u : 3u;
+	uint Start = Bin == 0u ? 0u : Bin == 1u ? B1 : Bin == 2u ? B2 : B3;
+	uint Tile = RWTileQueue[4u + Bin * NumTiles + Rank - Start];
+	RasterQuadTile(Tile, uint2(Tile % TilesX, Tile / TilesX) * TILE_SIZE, Lane);
+#elif MLSLABS_DESKTOP_RASTER_MODE == 3
+	uint Total = RWTileQueue[0];
+	uint Index = Group.x;
+	[loop] while (Index < Total)
+	{
+		uint Tile = RWTileQueue[2u + Index];
+		RasterQuadTile(Tile, uint2(Tile % TilesX, Tile / TilesX) * TILE_SIZE, Lane);
+		if (Total <= PersistentGroups) break;
+		// All queued tiles have nonempty ranges, so the staging barrier of
+		// the next item protects the current ticket from an early overwrite.
+		if (Lane == 0u)
+		{
+			uint Ticket;
+			InterlockedAdd(RWTileQueue[1], 1u, Ticket);
+			GTicket = PersistentGroups + Ticket;
+		}
+		GroupMemoryBarrierWithGroupSync();
+		Index = GTicket;
+	}
+#else
+	RasterQuadTile(Group.y * TilesX + Group.x, Group.xy * TILE_SIZE, Lane);
+#endif
+}

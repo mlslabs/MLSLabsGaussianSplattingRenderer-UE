@@ -49,11 +49,33 @@ uint2 SparseCentroidMask(uint Cull, uint RgbaBA, float2 Center, float2 InvU, flo
 	SparseCentroidBounds(Center, InvU, InvV, TileOrigin, CutR2, Lo, End);
 	uint XBits = ((1u << End.x) - 1u) & ~((1u << Lo.x) - 1u);
 	uint2 Result = 0u;
+#if MLSLABS_MOBILE_STAGED_RASTER
+	// For finite normalized opacity, CutR2 is the inverse of the alpha test,
+	// capped in modes 0/2, inflated by 1.0001 and tagged in the low four bits.
+	// Stay 0.001 inside that radius: even at 1.56 the remaining 0.00084
+	// gives >0.33% margin in exp(-4*r2). Re-test the entire fringe exactly.
+	float Interior = (RgbaBA >> 16u) <= 0x3c00u ? CutR2 - 0.001 : 0.0;
+#endif
 	[loop] for (uint Y = Lo.y; Y < End.y; ++Y)
 	{
 		uint Q = Cull >> ((Y >> 2u) * 2u);
 		uint Candidates = XBits & (((Q & 1u) != 0u ? 15u : 0u) | ((Q & 2u) != 0u ? 240u : 0u));
 		uint Row = 0u;
+#if MLSLABS_MOBILE_STAGED_RASTER
+		// One straight-line row per producer. Use the original dot products, not
+		// an incremental conic recurrence that accumulates error on thin splats.
+		uint Inside = 0u;
+		[unroll] for (uint Col = 0u; Col < 8u; ++Col)
+		{
+			float2 Delta = TileOrigin + float2(uint2(Col, Y) * 2u + 1u) - Center;
+			float U = dot(Delta, InvU), V = dot(Delta, InvV);
+			float R2 = U * U + V * V;
+			Row |= R2 < Interior ? (1u << Col) : 0u;
+			Inside |= R2 < CutR2 ? (1u << Col) : 0u;
+		}
+		Row &= Candidates;
+		Candidates &= Inside & ~Row;
+#endif
 		[loop] for (; Candidates != 0u; Candidates &= Candidates - 1u)
 		{
 			uint X = (uint)firstbitlow(Candidates);
@@ -77,7 +99,7 @@ void TransposeSparseCentroids(uint GroupIndex, uint BatchCount)
 	uint First = GroupIndex & ~7u;
 	if (First < BatchCount)
 	{
-		uint Base = (Row >> 2u) * TILE_PIXELS + First;
+		uint Base = (Row >> 2u) * MLSLABS_CENTROID_STRIDE + First;
 		uint Shift = (Row & 3u) * 8u;
 		uint2 Bits = 0u;
 		[unroll] for (uint I = 0u; I < 4u; ++I)

@@ -1,0 +1,209 @@
+// Android adaptation of PolySplat preprocess.cu (tma_emit_pass / flatten / sweep).
+// Copyright (c) 2026 Longzan Luo. MIT; see PolySplat-LICENSE.txt.
+// The stable tile-only radix needs exactly the original front-to-back reservation, not
+// CUDA's atomic allocation order. RankOffsets already contains the exclusive prefix.
+#define POLY_EMIT_GROUP 128u
+#define POLY_COHORT 32u
+#define POLY_GIANT 1024u
+#define POLY_BANDS 8u
+groupshared uint GPrefix[POLY_EMIT_GROUP + 1u];
+groupshared uint2 GRect[POLY_EMIT_GROUP];
+// Four logical queues, not hardware subgroups. Barriers always cover all 128 threads.
+groupshared uint GFlat[4], GSweep[4], GGiant[4], GIrregular[4];
+groupshared uint GBands[POLY_BANDS * POLY_EMIT_GROUP];
+
+// Returns the original (possibly transposed) walk, including empty edge sentinels.
+FEllipseTiles PolyWalk(uint Rank, uint2 Packed, bool Full)
+{
+	uint Miss = 0u;
+#if MLSLABS_PIXEL_CENTER_BINS
+	if (TilesX <= PIXEL_EDGE_GRID_LIMIT)
+	{
+		Miss = (Packed.x >> PIXEL_EDGE_SHIFT) & 15u;
+		Packed.x &= ~(15u << PIXEL_EDGE_SHIFT);
+	}
+#if !RS_SORT_VALUES
+	if (SplatCount > ((1u << RankBits) - 1u)) Miss = 0u;
+#endif
+#endif
+	int4 R = UnpackTileRect(Packed);
+	FEllipseTiles E = MakeEllipseTiles(float3(1, 0, 1), 0.0, R.xy, R.zw, false);
+	[branch] if (!Full)
+	{
+		float2 C, U, V;
+		float4 Color;
+		if (LoadTileSplat(SplatCount - 1u - Rank, C, U, V, Color))
+			E = SetupEllipseTiles(C, U, V, GetCutoffRadius2(Color.a), R.xy, R.zw);
+		else
+			E.T1 = E.T0; // emit padding on a failed re-read
+	}
+#if MLSLABS_PIXEL_CENTER_BINS
+	E.MissEdges = E.bTransposed ? ((Miss & 5u) << 1u) | ((Miss & 10u) >> 1u) : Miss;
+#endif
+	return E;
+}
+
+void PolyWrite(FEllipseTiles E, uint Offset, uint Rank, int Band, int Walk)
+{
+#if MLSLABS_PIXEL_CENTER_BINS
+	uint Edges = (Walk == E.T0.x ? 1u : 0u) | (Band == E.T0.y ? 2u : 0u)
+		| (Walk + 1 == E.T1.x ? 4u : 0u) | (Band + 1 == E.T1.y ? 8u : 0u);
+	if ((Edges & E.MissEdges) != 0u) Rank = SplatCount;
+#endif
+	WritePair(Offset, GetEllipseTile(E, Band, Walk, TilesX), Rank, Rank);
+}
+
+// Each packed entry encodes the absolute band start and cumulative pair count.
+// Empty bands repeat the previous prefix. Only used below 128 pairs.
+void PolyCacheBands(uint Lane, FEllipseTiles E)
+{
+	uint Total = 0u;
+	for (int Band = E.T0.y; Band < E.T1.y; ++Band)
+	{
+		int Lo, Hi;
+		GetEllipseBandSpan(E, Band, Lo, Hi);
+		Total += uint(Hi - Lo);
+		GBands[uint(Band - E.T0.y) * POLY_EMIT_GROUP + Lane] = (uint(Lo) << 16u) | Total;
+	}
+}
+
+void PolyEmitOne(uint Owner, uint Rank, uint Q, bool Irregular)
+{
+	FEllipseTiles E = PolyWalk(Rank, GRect[Owner], true);
+	uint Local = Q - GPrefix[Owner];
+	if (!Irregular)
+	{
+		uint Width = uint(E.T1.x - E.T0.x);
+		uint Row = Local / Width;
+		PolyWrite(E, Q, Rank, E.T0.y + int(Row), E.T0.x + int(Local - Row * Width));
+		return;
+	}
+	uint Prev = 0u;
+	for (int Band = E.T0.y; Band < E.T1.y; ++Band)
+	{
+		uint Span = GBands[uint(Band - E.T0.y) * POLY_EMIT_GROUP + Owner];
+		if (Local < (Span & 65535u))
+		{
+			PolyWrite(E, Q, Rank, Band, int((Span >> 16u) + Local - Prev));
+			return;
+		}
+		Prev = Span & 65535u;
+	}
+	WritePair(Q, NumTiles, Rank, Rank);
+}
+
+// Preserve the original band order even when capacity ends in the middle of a row.
+void PolySweep(uint Owner, uint BaseRank, uint LocalLane, uint Stride)
+{
+	uint Rank = BaseRank + Owner;
+	uint Start = GPrefix[Owner], Stop = GPrefix[Owner + 1u];
+	uint Q = Start + LocalLane;
+	if (Q >= Stop) return;
+	FEllipseTiles E = PolyWalk(Rank, GRect[Owner], false);
+	for (int Band = E.T0.y; Band < E.T1.y && Q < Stop; ++Band)
+	{
+		int Lo, Hi;
+		GetEllipseBandSpan(E, Band, Lo, Hi);
+		uint Next = Start + uint(Hi - Lo);
+		for (; Q < min(Next, Stop); Q += Stride)
+			PolyWrite(E, Q, Rank, Band, Lo + int(Q - Start));
+		Start = Next;
+	}
+	for (; Q < Stop; Q += Stride) WritePair(Q, NumTiles, Rank, Rank);
+}
+
+[numthreads(POLY_EMIT_GROUP, 1, 1)]
+void TileEmitCS(uint3 Id : SV_DispatchThreadID, uint Lane : SV_GroupIndex)
+{
+	uint BaseRank = Id.x - Lane;
+	uint Live = min(SplatCount - BaseRank, POLY_EMIT_GROUP);
+	uint Base = RankOffsets[BaseRank] + GroupSums[BaseRank / SCAN_BLOCK];
+	uint Team = Lane / POLY_COHORT;
+	uint First = Team * POLY_COHORT;
+	uint Member = Lane - First;
+	if (Lane < 4u)
+	{
+		GFlat[Lane] = 0u;
+		GSweep[Lane] = 0u;
+		GGiant[Lane] = 0u;
+		GIrregular[Lane] = 0u;
+	}
+	if (Lane == 0u) GPrefix[0] = Base;
+	GroupMemoryBarrierWithGroupSync();
+	uint End = PairCapacity;
+	if (Lane < Live)
+	{
+		uint Start = RankOffsets[Id.x] + GroupSums[Id.x / SCAN_BLOCK];
+		uint Count = TileCounts[Id.x];
+		End = min(Start + Count, PairCapacity);
+		if (Start < End)
+		{
+			uint2 Packed = TileRects[Id.x];
+			GRect[Lane] = Packed;
+			FEllipseTiles E = PolyWalk(Id.x, Packed, true);
+			int2 Size = E.T1 - E.T0;
+			bool Full = Count == uint(Size.x * Size.y);
+			uint Bit = 1u << Member;
+			if (Full && Count == 1u)
+				PolyWrite(E, Start, Id.x, E.T0.y, E.T0.x);
+			else if (Count >= POLY_GIANT)
+				InterlockedOr(GGiant[Team], Bit);
+			else if (Count >= POLY_EMIT_GROUP || (!Full && uint(Size.y) > POLY_BANDS))
+				InterlockedOr(GSweep[Team], Bit);
+			else if (Full)
+				InterlockedOr(GFlat[Team], Bit);
+			else
+			{
+				FEllipseTiles Exact = PolyWalk(Id.x, Packed, false);
+				if (Exact.T1.y == Exact.T0.y)
+					WritePadding(Start, End, Id.x, Id.x);
+				else
+				{
+					PolyCacheBands(Lane, Exact);
+					InterlockedOr(GFlat[Team], Bit);
+					InterlockedOr(GIrregular[Team], Bit);
+				}
+			}
+		}
+	}
+	GPrefix[Lane + 1u] = End;
+	GroupMemoryBarrierWithGroupSync();
+
+	uint FlatMask = GFlat[Team];
+	uint SweepMask = GSweep[Team];
+	uint Irregular = GIrregular[Team];
+	if (countbits(FlatMask) <= 2u)
+	{
+		// Sparse queue: no prefix search. Cached bands still apply.
+		for (; FlatMask != 0u; FlatMask &= FlatMask - 1u)
+		{
+			uint BitIndex = uint(firstbitlow(FlatMask));
+			uint Owner = First + BitIndex;
+			for (uint Q = GPrefix[Owner] + Member; Q < GPrefix[Owner + 1u]; Q += POLY_COHORT)
+				PolyEmitOne(Owner, BaseRank + Owner, Q, (Irregular & (1u << BitIndex)) != 0u);
+		}
+	}
+	else
+	{
+		uint Limit = GPrefix[min(First + POLY_COHORT, Live)];
+		for (uint Q = GPrefix[First] + Member; Q < Limit; )
+		{
+			uint Owner = First;
+			[unroll] for (uint Step = POLY_COHORT / 2u; Step > 0u; Step >>= 1u)
+				if (GPrefix[Owner + Step] <= Q) Owner += Step;
+			uint Bit = 1u << (Owner - First);
+			if ((FlatMask & Bit) != 0u)
+			{
+				PolyEmitOne(Owner, BaseRank + Owner, Q, (Irregular & Bit) != 0u);
+				Q += POLY_COHORT;
+			}
+			else
+				Q += ((GPrefix[Owner + 1u] - Q + POLY_COHORT - 1u) / POLY_COHORT) * POLY_COHORT;
+		}
+	}
+	for (; SweepMask != 0u; SweepMask &= SweepMask - 1u)
+		PolySweep(First + uint(firstbitlow(SweepMask)), BaseRank, Member, POLY_COHORT);
+	for (uint I = 0u; I < 4u; ++I)
+		for (uint Mask = GGiant[I]; Mask != 0u; Mask &= Mask - 1u)
+			PolySweep(I * POLY_COHORT + uint(firstbitlow(Mask)), BaseRank, Lane, POLY_EMIT_GROUP);
+}

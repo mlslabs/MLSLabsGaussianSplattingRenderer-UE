@@ -27,7 +27,10 @@
 		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsRenderer\\MLSLabsRendererSlateStyle.cpp.obj",
 		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsRenderer\\MLSLabsRendererSubsystem.cpp.obj",
 		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsRenderer\\MLSLabsSogReader.cpp.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsRenderer\\MLSLabsSplatInstances.cpp.obj",
 		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsRenderer\\MLSLabsWatermark.cpp.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsRenderer\\MLSLabsXRLogin.cpp.obj",
+		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsRenderer\\MLSLabsXRLoginInput.cpp.obj",
 		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsRenderer\\NoPhysicsPrimitiveComponent.cpp.obj",
 		"..\\..\\..\\x64\\UnrealGame\\Development\\MLSLabsRenderer\\WatermarkShaderEmbedded.cpp.obj"
 	]

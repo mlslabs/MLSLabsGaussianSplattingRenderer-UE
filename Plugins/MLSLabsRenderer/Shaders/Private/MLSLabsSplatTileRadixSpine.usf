@@ -52,15 +52,16 @@ void RadixSpineCS(uint3 GroupId : SV_GroupID, uint GroupIndex : SV_GroupIndex)
 	uint PartitionCount = (ElementCount + RS_PARTITION - 1u) / RS_PARTITION;
 	uint Digit = GroupId.x;
 #if MLSLABS_SPLAT_MOBILE && MLSLABS_MOBILE_SMALL_SCAN
-	// At ~116k keys/eye the reference launches a whole 512-thread scan per digit
-	// for only 29 partitions. Pack 16 independent digit scans into each group.
-	// Group 16 handles the disjoint global histogram; no inter-group dependency.
+	// Each digit uses 32 logical threads, independent of subgroup width.
+	// One extra group handles the disjoint global histogram.
 	if (PartitionCount <= 64u)
 	{
-		if (GroupId.x < 16u)
+		const uint DigitsPerGroup = RS_GROUP / 32u;
+		const uint DigitGroups = RS_RADIX / DigitsPerGroup;
+		if (GroupId.x < DigitGroups)
 		{
-			uint D = GroupId.x * 16u + (GroupIndex & 15u);
-			uint Lane = GroupIndex >> 4u;
+			uint D = GroupId.x * DigitsPerGroup + GroupIndex % DigitsPerGroup;
+			uint Lane = GroupIndex / DigitsPerGroup;
 			uint First = PartitionCount > 32u ? Lane * 2u : Lane;
 			bool HasSecond = PartitionCount > 32u && First + 1u < PartitionCount;
 			uint I0 = RadixPartitionHistogramIndex(First, D, PartitionCount);
@@ -76,7 +77,7 @@ void RadixSpineCS(uint3 GroupId : SV_GroupID, uint GroupIndex : SV_GroupIndex)
 				uint Step = 1u << S;
 				if (Lane >= Step)
 				{
-					uint Prev = GroupIndex - Step * 16u;
+					uint Prev = GroupIndex - Step * DigitsPerGroup;
 					Sum += (S & 1u) == 0u ? GSpineA[Prev] : GSpineB[Prev];
 				}
 				if ((S & 1u) == 0u) GSpineB[GroupIndex] = Sum;
@@ -87,7 +88,7 @@ void RadixSpineCS(uint3 GroupId : SV_GroupID, uint GroupIndex : SV_GroupIndex)
 			if (HasSecond) RWPartitionHistogram[I1] = Sum - B;
 			return;
 		}
-		if (GroupId.x != 16u) return;
+		if (GroupId.x != DigitGroups) return;
 		Digit = 0u;
 		PartitionCount = 0u; // skip partition pass; use the reference global scan below
 	}

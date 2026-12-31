@@ -1,5 +1,5 @@
 // Copyright 2026 MaLanShan Audio & Video Laboratory. All Rights Reserved.
-// 屏幕前方醒目绘制当前渲染帧率（红色 5x7 点阵，供 Pico 头显阅读）
+// 屏幕前方醒目绘制当前渲染帧率（红色 5x7 点阵，供头显阅读）
 
 #include "/Engine/Private/Common.ush"
 
@@ -88,7 +88,7 @@ void MainPS(
 	else if (IntegerPart >= 10) IntDigits = 2;
 	int CharCount = IntDigits;
 
-	// Pico 4 Ultra 单眼约 2160px：字高约 7% 视口，置于上方中央舒适区。
+	// 字高按单眼视口高度的 7% 缩放，置于上方中央舒适区。
 	float CellH = max(64.0, ViewSize.y * 0.07);
 	float CellW = CellH * (6.0 / 8.0);
 	float TextW = float(CharCount) * CellW;
@@ -122,7 +122,7 @@ void MainPS(
 		}
 	}
 
-	// Pico MR tile composite submits 1-coverage: alpha 1 is the camera hole, alpha 0 stays opaque.
+	// The direct MR tile composite submits 1-coverage: alpha 1 is passthrough, alpha 0 stays opaque.
 	// Digits, outline, and the panel must submit 0 or the compositor shows passthrough through them.
 	if (Coverage > 0.5)
 	{

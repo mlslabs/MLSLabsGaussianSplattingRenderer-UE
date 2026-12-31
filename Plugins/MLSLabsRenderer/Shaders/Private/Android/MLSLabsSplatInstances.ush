@@ -1,0 +1,18 @@
+// Copyright 2026 MaLanShan Audio & Video Laboratory. All Rights Reserved.
+
+// Five float4s per placement: three affine world axes, the local eye for SH,
+// and the local-to-view depth axis (including the instance translation).
+StructuredBuffer<float4> InstanceData;
+uint SourceCount;
+uint SamplesPerInstance;
+
+// Counting sort carries the flat sample ID, not the source index: two copies
+// of the same Gaussian must retain different transforms after the scatter.
+uint ResolveInstanceSample(uint SampleID, out uint Row)
+{
+	uint Instance = SampleID / SamplesPerInstance;
+	Row = Instance * 5u;
+	uint Local = SampleID - Instance * SamplesPerInstance;
+	return SamplesPerInstance == SourceCount ? Local :
+		min(SourceCount - 1u, uint(float(Local) * (float(SourceCount) / float(SamplesPerInstance))));
+}

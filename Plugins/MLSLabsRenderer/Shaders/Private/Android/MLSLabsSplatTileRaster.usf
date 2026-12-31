@@ -18,6 +18,9 @@
 #ifndef MLSLABS_MOBILE_SPARSE_RASTER
 #define MLSLABS_MOBILE_SPARSE_RASTER 0
 #endif
+#ifndef MLSLABS_MOBILE_STAGED_RASTER
+#define MLSLABS_MOBILE_STAGED_RASTER 0
+#endif
 // 0: color only (MR PureGaussian). 1: also the offscreen splat depth (MR composite).
 // 2: splats behind the scene depth are skipped per pixel (plain VR blend composite).
 #ifndef MLSLABS_TILE_DEPTH
@@ -41,7 +44,7 @@ uint MaxPerTile;
 uint EarlyDoneCount;
 // 0: TileRanges[t] = first index of tile t (binary search). 1: TileRanges[2t], [2t+1] = begin, end (boundary scan).
 uint RangesMode;
-// A quadrant wave leaves the batch once its 64 pixels are opaque (WaveCull permutation).
+// A quadrant can leave the batch once its 64 pixels are opaque (WaveCull permutation).
 uint QuadBreak;
 // SeeLe contribution-aware raster. 0: every pixel tests alpha. 1: 2x2 groups skip splats that miss the center.
 uint ContribCull;
@@ -53,21 +56,34 @@ uint SliceShift;
 RWStructuredBuffer<uint2> RWSlicePartial;
 
 groupshared uint GDoneCount;
+#if MLSLABS_MOBILE_STAGED_RASTER
+#define POLY_BATCH 64u
+groupshared uint GSplat[2u * POLY_BATCH * PACK_STRIDE];
+groupshared uint GCull[2u * POLY_BATCH];
+#else
 groupshared uint GSplat[TILE_PIXELS * PACK_STRIDE];
 #if MLSLABS_TILE_WAVE_CULL
 // Low 4 bits: quadrants whose alpha-cutoff ellipse reaches them. The word read as fp32 is that cutoff R2.
 groupshared uint GCull[TILE_PIXELS];
 groupshared uint GQuadDone[4];
 #endif
+#endif
 #if MLSLABS_TILE_PPT == 1
 #if MLSLABS_MOBILE_EXACT_RASTER
+#if MLSLABS_MOBILE_STAGED_RASTER
+#define MLSLABS_CENTROID_STRIDE POLY_BATCH
+groupshared uint GSparseCentroids[POLY_BATCH * 2u];
+groupshared uint GContribKeep[POLY_BATCH * 2u];
+#else
 #if MLSLABS_USE_SPARSE_RASTER
+#define MLSLABS_CENTROID_STRIDE TILE_PIXELS
 // Producer layout: one 64-bit centroid mask per splat (separate low/high planes).
 groupshared uint GSparseCentroids[TILE_PIXELS * 2u];
 // Consumer layout: one byte per (8 consecutive splats, centroid), four bytes per word.
 #endif
 // One word per (window of <=32 consecutive splats, 2x2 group). Kept splats have their bit set.
 groupshared uint GContribKeep[TILE_PIXELS * 2u];
+#endif
 #if MLSLABS_TILE_DEPTH == 2
 groupshared float GContribSceneDepth[64];
 #endif
@@ -520,7 +536,7 @@ void TileRasterCS(
 
 		FOR_EACH_RASTER_SPLAT(BatchCount, MyGroup)
 		{
-			// Uniform loop on Adreno: divergent break serializes the wave and was slower.
+			// Skip shading without introducing a per-pixel loop exit.
 			if (bDone)
 			{
 				continue;
@@ -595,8 +611,8 @@ void TileRasterCS(
 
 #else
 
-// Each thread shades a RASTER_BW x RASTER_BH pixel block. The blocks of one 8x8 quadrant are
-// consecutive threads, so a 64-wide wave covers whole quadrants and the quadrant skip is wave-uniform.
+// Each thread shades a RASTER_BW x RASTER_BH pixel block. Each 8x8 quadrant
+// uses consecutive group indices, independent of hardware subgroup layout.
 #if MLSLABS_TILE_PPT == 4
 #define RASTER_THREADS 64
 #define RASTER_BW 2u
@@ -667,6 +683,9 @@ uint ComputeSplatCull(uint PackedBA, float2 Center, float2 InvU, float2 InvV, fl
 }
 #endif
 
+#if MLSLABS_MOBILE_STAGED_RASTER
+#include "/Plugin/MLSLabsRenderer/Private/Android/MLSLabsPolySplatRaster.ush"
+#else
 [numthreads(RASTER_THREADS, 1, 1)]
 void TileRasterCS(
 	uint3 GroupId : SV_GroupID,
@@ -683,7 +702,7 @@ void TileRasterCS(
 	uint Quad = GroupIndex / RASTER_QUAD_THREADS;
 	uint QuadThread = GroupIndex % RASTER_QUAD_THREADS;
 #if RASTER_PPT == 1
-	// Four consecutive lanes of the quadrant wave own one 2x2. The quadrant itself is unchanged.
+	// Four consecutive group indices own one 2x2 within a quadrant.
 	uint Pair = QuadThread >> 2u;
 	uint Sub = QuadThread & 3u;
 	uint2 BlockPixel = TileOrigin
@@ -848,13 +867,19 @@ void TileRasterCS(
 		FOR_EACH_RASTER_SPLAT(BatchCount, MyGroup)
 		{
 #if MLSLABS_TILE_WAVE_CULL
-			// GQuadDone[Quad] is the same for every lane of a 64-wide quadrant wave, so this break stays uniform.
-			if (QuadBreak != 0u && (J & 7u) == 0u && GQuadDone[Quad] >= 64u)
+			// Other subgroups can still be incrementing this counter. A group
+			// barrier is not valid inside the divergent per-pixel loop.
+			if (QuadBreak != 0u && (J & 7u) == 0u)
 			{
-				break;
+				uint DonePixels;
+				InterlockedAdd(GQuadDone[Quad], 0u, DonePixels);
+				if (DonePixels >= 64u)
+				{
+					break;
+				}
 			}
 #endif
-			// Uniform loop on Adreno: divergent break serializes the wave and was slower.
+			// Skip shading without introducing a per-pixel loop exit.
 			if (bDone)
 			{
 				continue;
@@ -1009,5 +1034,6 @@ void TileRasterCS(
 		}
 	}
 }
+#endif
 
 #endif

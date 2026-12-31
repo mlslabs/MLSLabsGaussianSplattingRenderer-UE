@@ -12,31 +12,34 @@ RWTexture2D<float> RWDepth;
 float2 ImageSize;
 float NearPlaneCm;
 uint TilesX;
+uint SlotMask;
+uint TightAxes;
 
-groupshared float4 GSplatA[TILE_PIXELS];
-groupshared float4 GSplatB[TILE_PIXELS];
-groupshared float4 GSplatC[TILE_PIXELS];
+// 0: scalar, 1: scalar with masks, 2: staged quads, 3: persistent quads, 4: binned quads.
+#define MLSLABS_DESKTOP_BLOCK_RASTER (MLSLABS_DESKTOP_RASTER_MODE != 0)
+#define MLSLABS_QUADS (MLSLABS_DESKTOP_RASTER_MODE >= 2)
+#if MLSLABS_QUADS
+#define POLY_BATCH 64u
+#define STAGE_SLOTS (2u * POLY_BATCH)
+#else
+#define STAGE_SLOTS TILE_PIXELS
+#endif
+groupshared float4 GSplatA[STAGE_SLOTS];
+groupshared float4 GSplatB[STAGE_SLOTS];
+groupshared float4 GSplatC[STAGE_SLOTS];
 groupshared uint GDoneCount;
 
 #if MLSLABS_DESKTOP_BLOCK_RASTER
 // One byte per axis: which of the eight 2-pixel intervals might contain a
 // contributing pixel? This bounds the *whole ellipse*, not its value at a quad center.
-groupshared uint GAxis[TILE_PIXELS];
-groupshared uint GKeep[TILE_PIXELS];
+groupshared uint GAxis[STAGE_SLOTS];
+groupshared uint GKeep[STAGE_SLOTS];
 
 uint BlockAxes(float4 A, float C, float Power, float2 TileOrigin)
 {
-	// Sigma = (a*x*x + c*y*y)/2 + b*x*y. Shrink both diagonals before
-	// inversion to bound it from below even with fp32 cancellation in the
-	// pixel shader (2*abs(b*x*y) <= a*x*x+c*y*y for a positive conic).
-	// If we can't prove the bound is well-conditioned, keep all pixels.
-	float AC = A.z * C;
-	float BB = A.w * A.w;
-	float DetLo = (AC - BB) - 0.0001 * (AC + BB);
-	if (!(A.z > 0 && C > 0 && DetLo > 1e-12 && DetLo > AC * 0.001)
-		|| !AllFinite(float4(AC, BB, Power, DetLo)))
+	float2 R;
+	if (!ConservativePixelRadius(float3(A.zw, C), Power, R))
 		return 0xffffu;
-	float2 R = sqrt((2.0002 * Power / DetLo) * float2(C, A.z));
 	float2 P = A.xy - TileOrigin;
 	if (!AllFinite(float4(P, R)) || any(abs(P) > 65536.0)) return 0xffffu;
 	// Pixel centers in Desktop ProjectCS are already offset by -0.5; the
@@ -46,8 +49,37 @@ uint BlockAxes(float4 A, float C, float Power, float2 TileOrigin)
 	uint2 Bits = ((1u << uint2(End)) - 1u) & ~((1u << uint2(Lo)) - 1u);
 	return Bits.x | (Bits.y << 8u);
 }
+
+uint TransposeAxes(uint Lane)
+{
+	uint Keep = 0u;
+	[unroll] for (uint I = 0u; I < 8u; ++I)
+		Keep |= ((GAxis[(Lane & ~7u) + I] >> (Lane & 7u)) & 0x101u) << I;
+	return Keep;
+}
 #endif
 
+void StorePixel(uint2 Pixel, float3 Color, float Transmittance, float MedianDepth, float WeightedDepth)
+{
+	if (!AllFinite(float4(Color, Transmittance)) || !AllFinite(float4(WeightedDepth, 0.0, 0.0, 0.0)))
+	{
+		Color = float3(0.0, 0.0, 0.0);
+		Transmittance = 1.0;
+		MedianDepth = 0.0;
+		WeightedDepth = 0.0;
+	}
+	float Coverage = 1.0 - Transmittance;
+	// Preserve the median surface for occlusion and weighted depth for soft fringes.
+	float EffectiveDepth = MedianDepth;
+	if (EffectiveDepth <= 0.0 && Coverage > 1e-4)
+		EffectiveDepth = WeightedDepth / Coverage;
+	RWColor[Pixel] = float4(Color, Coverage);
+	RWDepth[Pixel] = EffectiveDepth > 0.0 ? min(NearPlaneCm / EffectiveDepth, 1.0) : 0.0;
+}
+
+#if MLSLABS_QUADS
+#include "/Plugin/MLSLabsRenderer/Private/Desktop/MLSLabsPolySplatRaster.ush"
+#else
 // One 16x16 tile per group, splats staged through groupshared in depth order.
 [numthreads(TILE_SIZE, TILE_SIZE, 1)]
 void TileRasterCS(uint3 GroupId : SV_GroupID, uint3 GroupThreadId : SV_GroupThreadID, uint GroupIndex : SV_GroupIndex)
@@ -90,18 +122,19 @@ void TileRasterCS(uint3 GroupId : SV_GroupID, uint3 GroupThreadId : SV_GroupThre
 		uint Load = BatchBegin + GroupIndex;
 		if (Load < RangeEnd)
 		{
-			uint Slot = SortedSlots[Load];
+			uint Slot = SortedSlots[Load] & SlotMask;
 			float4 A = ProjA[Slot];
 			float4 B = ProjB[Slot];
 			uint PackedRG = asuint(B.z);
 			uint PackedBO = asuint(B.w);
 			float Opacity = DecodeOpacity(PackedBO);
 			GSplatA[GroupIndex] = A;
-			float Power = PowerThresholdForOpacity(Opacity);
+			float Cut = AlphaCutPower(Opacity);
+			float Power = max(MAX_POWER_THRESHOLD, Cut);
 			GSplatB[GroupIndex] = float4(B.x, B.y, Power, Opacity);
 			GSplatC[GroupIndex] = float4(f16tof32(PackedRG & 0xffffu), f16tof32(PackedRG >> 16), f16tof32(PackedBO & 0xffffu), 0.0);
 #if MLSLABS_DESKTOP_BLOCK_RASTER
-			GAxis[GroupIndex] = BlockAxes(A, B.x, Power, float2(GroupId.xy * TILE_SIZE));
+			GAxis[GroupIndex] = BlockAxes(A, B.x, TightAxes != 0u ? Cut + ALPHA_CUT_SLACK : Power, float2(GroupId.xy * TILE_SIZE));
 #endif
 		}
 #if MLSLABS_DESKTOP_BLOCK_RASTER
@@ -111,12 +144,7 @@ void TileRasterCS(uint3 GroupId : SV_GroupID, uint3 GroupThreadId : SV_GroupThre
 		// two keep bytes. All lanes participate, even for partial edge tiles.
 		uint FirstSlot = GroupIndex & ~7u;
 		if (BatchBegin + FirstSlot < RangeEnd)
-		{
-			uint Keep = 0u;
-			[unroll] for (uint I = 0u; I < 8u; ++I)
-				Keep |= ((GAxis[FirstSlot + I] >> (GroupIndex & 7u)) & 0x101u) << I;
-			GKeep[GroupIndex] = Keep;
-		}
+			GKeep[GroupIndex] = TransposeAxes(GroupIndex);
 #endif
 		GroupMemoryBarrierWithGroupSync();
 
@@ -169,24 +197,6 @@ void TileRasterCS(uint3 GroupId : SV_GroupID, uint3 GroupThreadId : SV_GroupThre
 	}
 
 	if (bInside)
-	{
-		if (!AllFinite(float4(Color, Transmittance)) || !AllFinite(float4(WeightedDepth, 0.0, 0.0, 0.0)))
-		{
-			Color = float3(0.0, 0.0, 0.0);
-			Transmittance = 1.0;
-			MedianDepth = 0.0;
-			WeightedDepth = 0.0;
-		}
-		float Coverage = 1.0 - Transmittance;
-		// Interior pixels keep the exact T = 0.5 surface depth they always had
-		// (mesh occlusion is unchanged); only sub-50% fringe pixels fall back to
-		// the coverage-weighted depth so their falloff survives the composite.
-		float EffectiveDepth = MedianDepth;
-		if (EffectiveDepth <= 0.0 && Coverage > 1e-4)
-		{
-			EffectiveDepth = WeightedDepth / Coverage;
-		}
-		RWColor[Pixel] = float4(Color, Coverage);
-		RWDepth[Pixel] = EffectiveDepth > 0.0 ? min(NearPlaneCm / EffectiveDepth, 1.0) : 0.0;
-	}
+		StorePixel(Pixel, Color, Transmittance, MedianDepth, WeightedDepth);
 }
+#endif

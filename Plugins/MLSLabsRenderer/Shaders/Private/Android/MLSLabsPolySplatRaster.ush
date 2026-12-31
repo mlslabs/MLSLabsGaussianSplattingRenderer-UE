@@ -1,0 +1,204 @@
+// Android adaptation of PolySplat renderCUDA_preranges_smem_persistent_lite_fused.
+// Copyright (c) 2026 Longzan Luo. MIT; see PolySplat-LICENSE.txt.
+// 64 threads x 2x2 instead of 32 x 2x4. No assumption about Vulkan subgroup width.
+// ES3.1 has no cp.async: issue the next gather into the other LDS bank before
+// blending, and synchronize only at the batch boundary. Overlap is driver dependent.
+
+#if MLSLABS_POLYSPLAT_PERSISTENT
+Buffer<uint> RasterWorkCount;
+RWStructuredBuffer<uint> RWWorkCursor;
+uint PersistentGroups;
+groupshared uint GNextWork[2];
+#endif
+
+#ifndef MLSLABS_POLYSPLAT_VECTOR_BLEND
+#define MLSLABS_POLYSPLAT_VECTOR_BLEND 0
+#endif
+
+#if MLSLABS_POLYSPLAT_VECTOR_BLEND
+// Two transposed bytes per step. The last byte can be absent: the
+// transpose intentionally does not write out-of-range windows.
+uint PolyKeep16(uint First, uint Lane, uint Count)
+{
+	uint Bits = SparseKeepByte(First, Lane);
+	if (First + 8u < Count) Bits |= SparseKeepByte(First + 8u, Lane) << 8u;
+	return Bits;
+}
+#define POLY_FOR_EACH(Count, Lane) \
+	for (uint First = 0u; !bDone && First < Count; First += 16u) \
+		for (uint Keep = PolyKeep16(First, Lane, Count), J = First + (uint)firstbitlow(Keep); \
+			!bDone && Keep != 0u; Keep &= Keep - 1u, J = First + (uint)firstbitlow(Keep))
+#else
+#define POLY_FOR_EACH(Count, Lane) FOR_EACH_RASTER_SPLAT(Count, Lane)
+#endif
+
+uint PolyFetchRank(uint Index, uint End)
+{
+	if (Index < End) return SortedKeys[Index] & RankMask;
+	return SplatCount;
+}
+
+void PolyStage(uint Lane, uint Bank, uint Seq, float2 Origin)
+{
+	uint2 Mask = 0u;
+	uint Slot = Bank + Lane;
+	if (Seq < SplatCount)
+	{
+		uint Src = Seq * PACK_STRIDE;
+		uint Dst = Slot * PACK_STRIDE;
+		uint2 XY = uint2(SplatPack[Src], SplatPack[Src + 1u]);
+		uint2 U = uint2(SplatPack[Src + 2u], SplatPack[Src + 3u]);
+		uint2 V = uint2(SplatPack[Src + 4u], SplatPack[Src + 5u]);
+		uint RG = SplatPack[Src + 6u];
+		uint BA = SplatPack[Src + 7u];
+		GSplat[Dst] = XY.x;
+		GSplat[Dst + 1u] = XY.y;
+		GSplat[Dst + 2u] = U.x;
+		GSplat[Dst + 3u] = U.y;
+		GSplat[Dst + 4u] = V.x;
+		GSplat[Dst + 5u] = V.y;
+		GSplat[Dst + 6u] = RG;
+		GSplat[Dst + 7u] = BA;
+		uint Cull = ComputeSplatCull(BA, asfloat(XY), asfloat(U), asfloat(V), Origin);
+		GCull[Slot] = Cull;
+		Mask = SparseCentroidMask(Cull, BA, asfloat(XY), asfloat(U), asfloat(V), Origin);
+	}
+	// The transpose has already consumed the previous producer plane. Invalid
+	// ranks and tail lanes publish zeros, so the consumer cannot read stale slots.
+	GSparseCentroids[Lane] = Mask.x;
+	GSparseCentroids[POLY_BATCH + Lane] = Mask.y;
+}
+
+void PolyRasterWork(FTileWork Work, uint Lane)
+{
+	uint2 Origin = uint2(Work.TileIndex % TilesX, Work.TileIndex / TilesX) * TILE_SIZE;
+	uint2 Local = uint2(Lane & 7u, Lane >> 3u) * 2u;
+	uint2 Pixel = Origin + Local;
+#if MLSLABS_POLYSPLAT_VECTOR_BLEND
+	float4 Red = 0.0, Green = 0.0, Blue = 0.0;
+	float4 T;
+	float2 X = float2(Pixel.x, Pixel.x + 1u) + 0.5;
+	float2 Y = float2(Pixel.y, Pixel.y + 1u) + 0.5;
+#else
+	float3 Color[4];
+	float T[4];
+#endif
+	[unroll] for (uint P = 0u; P < 4u; ++P)
+	{
+#if !MLSLABS_POLYSPLAT_VECTOR_BLEND
+		Color[P] = 0.0;
+#endif
+		T[P] = all(int2(Pixel + uint2(P & 1u, P >> 1u)) < RasterPixelSize) ? 1.0 : 0.0;
+	}
+	bool bDone = false;
+	if (Lane == 0u) GDoneCount = 0u;
+	uint Bank = 0u;
+	PolyStage(Lane, Bank, PolyFetchRank(Work.RangeBegin + Lane, Work.RangeEnd), float2(Origin));
+	GroupMemoryBarrierWithGroupSync();
+	for (uint Start = Work.RangeBegin; Start < Work.RangeEnd; Start += POLY_BATCH)
+	{
+		uint Count = min(POLY_BATCH, Work.RangeEnd - Start);
+		uint Next = Start + POLY_BATCH;
+		// Start the dependent key read before the independent register transpose.
+		uint NextRank = PolyFetchRank(Next + Lane, Work.RangeEnd);
+		TransposeSparseCentroids(Lane, Count);
+		if (Next < Work.RangeEnd)
+			PolyStage(Lane, Bank ^ POLY_BATCH, NextRank, float2(Origin));
+
+		bool WasDone = bDone;
+		POLY_FOR_EACH(Count, Lane)
+		{
+			uint Base = (Bank + J) * PACK_STRIDE;
+			float2 Center = asfloat(uint2(GSplat[Base], GSplat[Base + 1u]));
+			float2 InvU = asfloat(uint2(GSplat[Base + 2u], GSplat[Base + 3u]));
+			float2 InvV = asfloat(uint2(GSplat[Base + 4u], GSplat[Base + 5u]));
+			uint RG = GSplat[Base + 6u], BA = GSplat[Base + 7u];
+			float3 RGB = float3(f16tof32(RG & 65535u), f16tof32(RG >> 16), f16tof32(BA & 65535u));
+			float Cut = asfloat(GCull[Bank + J]);
+			float Opacity = f16tof32(BA >> 16);
+#if MLSLABS_POLYSPLAT_VECTOR_BLEND
+			// Share the two horizontal and two vertical deltas, not rounded
+			// dot products. The four pixel tests remain in FP32, in rank order.
+			float2 DX = X - Center.x, DY = Y - Center.y;
+			float4 U = DX.xyxy * InvU.x + DY.xxyy * InvU.y;
+			float4 V = DX.xyxy * InvV.x + DY.xxyy * InvV.y;
+			float4 R2 = U * U + V * V;
+			float4 Alpha = Opacity * saturate((exp2(-kExp2Gauss * R2) - kEdgeWeight) * (1.0 / (1.0 - kEdgeWeight)));
+			[unroll] for (uint K = 0u; K < 4u; ++K)
+			{
+				Alpha[K] = (T[K] >= kMinTransmittance && R2[K] < Cut && Alpha[K] >= kMinAlpha) ? Alpha[K] : 0.0;
+			}
+			float4 Weight = Alpha * T;
+			Red += RGB.r * Weight;
+			Green += RGB.g * Weight;
+			Blue += RGB.b * Weight;
+			T *= 1.0 - Alpha;
+#else
+			[unroll] for (uint K = 0u; K < 4u; ++K)
+			{
+				// Evaluate each pixel directly as in PPT1. Reconstructing from the
+				// first pixel's dot products can flip the cutoff on a thin ellipse.
+				float2 Delta = float2(Pixel + uint2(K & 1u, K >> 1u)) + 0.5 - Center;
+				float U = dot(Delta, InvU), V = dot(Delta, InvV);
+				float R2 = U * U + V * V;
+				float Alpha = GetPixelAlpha(Opacity, R2);
+				// Mask the weight instead of diverging around each of the four blends.
+				Alpha = (T[K] >= kMinTransmittance && R2 < Cut && Alpha >= GetPixelMinAlpha()) ? Alpha : 0.0;
+				Color[K] += RGB * (Alpha * T[K]);
+				T[K] *= 1.0 - Alpha;
+			}
+#endif
+			bDone = max(max(T[0], T[1]), max(T[2], T[3])) < kMinTransmittance;
+		}
+		// The workgroup only observes completion at the batch boundary.
+		if (bDone && !WasDone) InterlockedAdd(GDoneCount, 1u);
+		GroupMemoryBarrierWithGroupSync();
+		if (GDoneCount == POLY_BATCH) break;
+		Bank ^= POLY_BATCH;
+	}
+	[unroll] for (uint I = 0u; I < 4u; ++I)
+	{
+		uint2 XY = Local + uint2(I & 1u, I >> 1u);
+		if (all(int2(Origin + XY) < RasterPixelSize))
+		{
+#if MLSLABS_POLYSPLAT_VECTOR_BLEND
+			float3 Result = float3(Red[I], Green[I], Blue[I]);
+#else
+			float3 Result = Color[I];
+#endif
+			StoreTileColor(Origin + XY, XY.y * TILE_SIZE + XY.x, Result, T[I], Work.PartialSlot);
+		}
+	}
+}
+
+[numthreads(POLY_BATCH, 1, 1)]
+void TileRasterCS(uint3 Group : SV_GroupID, uint Lane : SV_GroupIndex)
+{
+	uint Index = Group.x;
+#if MLSLABS_POLYSPLAT_PERSISTENT
+	uint Total = min(RasterWorkCount[0], WorkCapacity);
+	uint Broadcast = 0u;
+	[loop] while (Index < Total)
+#endif
+	{
+		FTileWork Work;
+		if (LoadTileWork(Index, Work)) PolyRasterWork(Work, Lane);
+#if MLSLABS_POLYSPLAT_PERSISTENT
+		// Every item below PersistentGroups is assigned at dispatch. Do not
+		// contend for the cursor when the initial assignment covered the list.
+		if (Total <= PersistentGroups) break;
+		// Alternate slots: the barrier for ticket N+1 guarantees every lane has
+		// consumed ticket N before its slot is reused, even for an empty work item.
+		if (Lane == 0u)
+		{
+			uint Ticket;
+			InterlockedAdd(RWWorkCursor[0], 1u, Ticket);
+			GNextWork[Broadcast] = Ticket;
+		}
+		GroupMemoryBarrierWithGroupSync();
+		Index = GNextWork[Broadcast];
+		Broadcast ^= 1u;
+#endif
+	}
+}
+#undef POLY_FOR_EACH

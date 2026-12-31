@@ -48,7 +48,7 @@ void ClearSplatPack(uint Seq)
 	}
 }
 
-// Packed for TileRasterCS, which does not read ProjectedSplats: float4 loads there return 0 on Adreno.
+// TileRasterCS uses packed words to avoid unreliable float4 loads from ProjectedSplats on some drivers.
 bool WriteSplatPack(uint Seq, float2 Center, float2 MajorPx, float2 MinorPx, float4 Color, out float4 Inv, out uint HalfAlpha)
 {
 	uint PackBase = Seq * PACK_STRIDE;

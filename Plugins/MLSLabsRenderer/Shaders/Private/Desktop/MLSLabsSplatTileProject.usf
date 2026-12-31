@@ -13,8 +13,16 @@ RWStructuredBuffer<uint> RWDepthKeys;
 RWStructuredBuffer<uint> RWDepthValues;
 RWStructuredBuffer<uint> RWMeta;
 RWBuffer<uint> RWVisibleArgs;
+#ifndef MLSLABS_INSTANCED
+#define MLSLABS_INSTANCED 0
+#endif
+#if MLSLABS_INSTANCED
+StructuredBuffer<float4> InstanceRows;
+uint SourceCount;
+#else
 float4x4 LocalToCamera;
 float3 CameraLocal;
+#endif
 float2 Focal;
 float2 Principal;
 float2 ImageSize;
@@ -75,7 +83,7 @@ float3 ClampCovariance2DExtent(float3 Cov, float Opacity)
 		E1Clamped * V1.y * V1.y + E2Clamped * V2.y * V2.y);
 }
 
-bool ProjectSplat(uint SplatIndex, out FProjectedSplat Out)
+bool ProjectSplat(uint SplatIndex, uint InstanceIndex, out FProjectedSplat Out)
 {
 	Out = (FProjectedSplat)0;
 	float4 A = SplatData[SplatIndex * 3u + 0u];
@@ -88,7 +96,20 @@ bool ProjectSplat(uint SplatIndex, out FProjectedSplat Out)
 		return false;
 	}
 
+#if MLSLABS_INSTANCED
+	// Three affine camera axes including translation, plus the local eye for SH (64 B/copy).
+	uint Row = InstanceIndex * 4u;
+	float4 AxisX = InstanceRows[Row];
+	float4 AxisY = InstanceRows[Row + 1u];
+	float4 AxisZ = InstanceRows[Row + 2u];
+	float4 P = float4(A.xyz, 1.0);
+	float3 T = float3(dot(P, AxisX), dot(P, AxisY), dot(P, AxisZ));
+	float3x3 R = transpose(float3x3(AxisX.xyz, AxisY.xyz, AxisZ.xyz));
+	float3 CameraLocal = InstanceRows[Row + 3u].xyz;
+#else
 	float3 T = mul(float4(A.xyz, 1.0), LocalToCamera).xyz;
+	float3x3 R = (float3x3)LocalToCamera;
+#endif
 	float Dist2 = dot(T, T);
 	if (!(T.z > NEAR_CLIP_CM) || !(Dist2 < 1.0e30))
 	{
@@ -103,7 +124,6 @@ bool ProjectSplat(uint SplatIndex, out FProjectedSplat Out)
 	}
 
 	float3x3 SigmaLocal = DecodeSplatCovariance(A, B, C);
-	float3x3 R = (float3x3)LocalToCamera;
 	float3x3 SigmaCam = mul(transpose(R), mul(SigmaLocal, R));
 
 	// Pinhole Jacobian: clamp the centre direction to the frustum grown by 30 %.
@@ -147,6 +167,24 @@ bool ProjectSplat(uint SplatIndex, out FProjectedSplat Out)
 	int2 T1 = int2(
 		int(ceil(clamp((Xy.x + Radii.x) / float(TILE_SIZE), 0.0, GridSize.x))),
 		int(ceil(clamp((Xy.y + Radii.y) / float(TILE_SIZE), 0.0, GridSize.y))));
+#if MLSLABS_PIXEL_BOUNDS
+	// InstantGS tile_walk: intersect the continuous walk rect with the range of
+	// sample centres that can pass the alpha test. Use the actual raster conic
+	// and rounded opacity. Never tighten near singularities or on cancellation.
+	float2 Radius;
+	if (ConservativePixelRadius(Conic, AlphaCutPower(Opacity) + ALPHA_CUT_SLACK, Radius)
+		&& AllFinite(float4(Xy, Radius)) && all(abs(Xy) < 65536.0))
+	{
+		// Xy already includes -0.5. Allow for screen coordinate rounding.
+		Radius += 0.02;
+		float2 First = max(ceil(Xy - Radius), 0.0);
+		float2 Last = min(floor(Xy + Radius), ImageSize - 1.0);
+		if (any(First > Last))
+			return false;
+		T0 = max(T0, int2(First) / int(TILE_SIZE));
+		T1 = min(T1, int2(Last) / int(TILE_SIZE) + 1);
+	}
+#endif
 	if (T1.x <= T0.x || T1.y <= T0.y)
 	{
 		return false;
@@ -177,21 +215,59 @@ bool ProjectSplat(uint SplatIndex, out FProjectedSplat Out)
 	return true;
 }
 
+#if MLSLABS_CLUSTERED && !MLSLABS_INSTANCED
+StructuredBuffer<float4> ClusterBounds;
+
+// The per-splat shader rejects centres outside the 20% guard band before
+// reading covariance. Test exactly those planes against the entire block.
+// Inflate for cancellation when large world and camera translations nearly cancel.
+bool ClusterOutside(uint Index)
+{
+	float4 Center = ClusterBounds[2u * Index];
+	float4 Extent = ClusterBounds[2u * Index + 1u];
+	float3 P = mul(Center, LocalToCamera).xyz;
+	float3 R = mul(Extent + (abs(Center) + Extent) * 0.00001, abs(LocalToCamera)).xyz + 0.001;
+	if (!AllFinite(float4(P, R.x)) || !AllFinite(R.xyzz) || any(Focal <= 0.0))
+		return false;
+	float Far = P.z + R.z;
+	if (Far <= NEAR_CLIP_CM)
+		return true;
+	// Off-axis projection can put both bounds on the same side of the eye.
+	float2 Lo = -0.2001 * ImageSize - Principal;
+	float2 Hi = 1.2001 * ImageSize - Principal;
+	float NearZ = max(NEAR_CLIP_CM, P.z - R.z);
+	return any((P.xy - R.xy) * Focal > max(Hi * NearZ, Hi * Far))
+		|| any((P.xy + R.xy) * Focal < min(Lo * NearZ, Lo * Far));
+}
+#endif
+
 groupshared uint GSurvivorCount;
 groupshared uint GSurvivorBase;
 
-// One dispatch per source; survivors from every source share the compact slot range.
+// X walks one shared point buffer, Y selects the instance. All copies share one depth sort.
 [numthreads(LINEAR_GROUP_SIZE, 1, 1)]
 void ProjectCS(uint3 GroupId : SV_GroupID, uint GroupIndex : SV_GroupIndex)
 {
 	for (uint Base = GroupId.x * LINEAR_GROUP_SIZE; Base < SplatCount; Base += NumProjectGroups * LINEAR_GROUP_SIZE)
 	{
+#if MLSLABS_CLUSTERED && !MLSLABS_INSTANCED
+		// Group-uniform: all lanes either skip the iteration or reach every barrier.
+		if (ClusterOutside(Base / LINEAR_GROUP_SIZE))
+			continue;
+#endif
 		uint SplatIndex = Base + GroupIndex;
 		FProjectedSplat Splat = (FProjectedSplat)0;
 		bool bVisible = false;
 		if (SplatIndex < SplatCount)
 		{
-			bVisible = ProjectSplat(SplatIndex, Splat);
+#if MLSLABS_INSTANCED
+			if (SourceCount != SplatCount)
+			{
+				// Only at the hard dispatch limit: avoid truncating the spatial tail.
+				SplatIndex = min(SourceCount - 1u, uint(float(SplatIndex) * (float(SourceCount) / float(SplatCount))));
+			}
+#endif
+			bVisible = ProjectSplat(SplatIndex, GroupId.y, Splat);
 		}
 
 		if (GroupIndex == 0u)
@@ -227,6 +303,11 @@ void ProjectCS(uint3 GroupId : SV_GroupID, uint GroupIndex : SV_GroupIndex)
 			RWTileCounts[Slot] = Splat.TileCount;
 			RWDepthKeys[Slot] = Splat.DepthKey;
 			RWDepthValues[Slot] = Slot;
+		}
+		// A striding group must finish reading GSurvivorBase before its next iteration.
+		if (Base + NumProjectGroups * LINEAR_GROUP_SIZE < SplatCount)
+		{
+			GroupMemoryBarrierWithGroupSync();
 		}
 	}
 }
