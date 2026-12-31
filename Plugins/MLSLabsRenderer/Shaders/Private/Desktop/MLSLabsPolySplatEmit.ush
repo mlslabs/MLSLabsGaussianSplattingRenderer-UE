@@ -1,0 +1,110 @@
+// Copyright 2026 MaLanShan Audio & Video Laboratory. All Rights Reserved.
+// Cooperative sweep adapted from PolySplat (Copyright (c) 2026 Longzan Luo).
+// MIT; see ../Android/PolySplat-LICENSE.txt.
+
+// Logical teams, independent of hardware wave size. Only long reservations enter
+// the queue; the scan, not the queue order, determines every output address.
+#define EMIT_TEAM_SIZE 32u
+groupshared uint GEmitCount;
+groupshared uint4 GEmitJobs[LINEAR_GROUP_SIZE]; // Rank, Slot, Offset, End
+
+FEllipseTiles LoadDesktopEllipse(uint Slot, int4 Rect)
+{
+	float4 A = ProjA[Slot];
+	float4 B = ProjB[Slot];
+	return SetupEllipseTiles(A.xy, float3(A.z, A.w, B.x), ExtendFromOpacity(DecodeOpacity(asuint(B.w))), Rect.xy, Rect.zw);
+}
+
+void EmitShortSpan(uint Rank, uint Slot, uint Count, uint Offset, uint End)
+{
+	int4 Rect = UnpackTileRect(TileRects[Slot]);
+	uint2 Size = uint2(Rect.zw - Rect.xy);
+	// Only the *unclipped* count proves every band is full. Keep the transposed
+	// walk even for rectangles: capacity can cut through the middle of a column.
+	[branch] if (Count == Size.x * Size.y)
+	{
+		if (Count == 1u)
+		{
+			WritePair(Offset, uint(Rect.y) * TilesX + uint(Rect.x), Rank, Slot);
+			return;
+		}
+		EmitPairs(MakeEllipseTiles(float3(1, 0, 1), 0.0, Rect.xy, Rect.zw, false), Offset, End, Rank, Slot);
+	}
+	else
+	{
+		EmitPairs(LoadDesktopEllipse(Slot, Rect), Offset, End, Rank, Slot);
+	}
+}
+
+// Carry the lane's next output across bands, including empty ones. Each team
+// writes consecutive pairs without a shared prefix scan or per-band barriers.
+void EmitLongSpan(uint Rank, uint Slot, uint Offset, uint End, uint Member)
+{
+	FEllipseTiles E = LoadDesktopEllipse(Slot, UnpackTileRect(TileRects[Slot]));
+	uint Q = Offset + Member;
+	for (int Band = E.T0.y; Band < E.T1.y && Q < End; ++Band)
+	{
+		int Lo, Hi;
+		GetEllipseBandSpan(E, Band, Lo, Hi);
+		uint Next = Offset + uint(Hi - Lo);
+		for (; Q < min(Next, End); Q += EMIT_TEAM_SIZE)
+		{
+			WritePair(Q, GetEllipseTile(E, Band, Lo + int(Q - Offset), TilesX), Rank, Slot);
+		}
+		Offset = Next;
+	}
+	for (; Q < End; Q += EMIT_TEAM_SIZE)
+	{
+		WritePair(Q, NumTiles, Rank, Slot);
+	}
+}
+
+[numthreads(LINEAR_GROUP_SIZE, 1, 1)]
+void TileEmitCS(uint3 GroupId : SV_GroupID, uint Lane : SV_GroupIndex)
+{
+	uint Visible = Meta[META_VISIBLE];
+	uint Stride = LinearGroupCount(Visible) * LINEAR_GROUP_SIZE;
+	for (uint Base = GroupId.x * LINEAR_GROUP_SIZE; Base < Visible; Base += Stride)
+	{
+		// A linear group is wholly inside one scan block. Keep even inactive
+		// lanes in the group so the last partial group can share long spans.
+		uint BlockOffset = GroupSums[Base / SCAN_BLOCK];
+		if (BlockOffset >= PairCapacity)
+			break;
+		if (Lane == 0u)
+			GEmitCount = 0u;
+		GroupMemoryBarrierWithGroupSync();
+
+		uint Rank = Base + Lane;
+		if (Rank < Visible)
+		{
+			uint Offset = BlockOffset + RankOffsets[Rank];
+			if (Offset < PairCapacity)
+			{
+				uint Slot = SortedSlots[Rank];
+				uint Count = TileCounts[Slot];
+				uint End = min(Offset + Count, PairCapacity);
+				if (End - Offset >= 2u * EMIT_TEAM_SIZE)
+				{
+					uint Job;
+					InterlockedAdd(GEmitCount, 1u, Job);
+					GEmitJobs[Job] = uint4(Rank, Slot, Offset, End);
+				}
+				else if (Count != 0u)
+				{
+					EmitShortSpan(Rank, Slot, Count, Offset, End);
+				}
+			}
+		}
+		GroupMemoryBarrierWithGroupSync();
+
+		for (uint I = Lane / EMIT_TEAM_SIZE; I < GEmitCount; I += LINEAR_GROUP_SIZE / EMIT_TEAM_SIZE)
+		{
+			uint4 Job = GEmitJobs[I];
+			EmitLongSpan(Job.x, Job.y, Job.z, Job.w, Lane % EMIT_TEAM_SIZE);
+		}
+		// Only striding groups reuse the queue.
+		if (Base + Stride < Visible)
+			GroupMemoryBarrierWithGroupSync();
+	}
+}

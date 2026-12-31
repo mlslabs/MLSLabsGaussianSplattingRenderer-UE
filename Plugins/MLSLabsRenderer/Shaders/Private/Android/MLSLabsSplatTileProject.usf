@@ -7,7 +7,14 @@
 #include "/Plugin/MLSLabsRenderer/Private/Android/MLSLabsSplatFoveation.ush"
 
 Buffer<uint> SortedIndices;
+#ifndef MLSLABS_INSTANCE_PROJECT
+#define MLSLABS_INSTANCE_PROJECT 0
+#endif
+#if MLSLABS_INSTANCE_PROJECT
+#include "/Plugin/MLSLabsRenderer/Private/Android/MLSLabsSplatInstances.ush"
+#else
 float4x4 LocalToWorld;
+#endif
 float4x4 WorldToClip;
 float4x4 WorldToView;
 float4x4 WorldToLocal;
@@ -33,7 +40,8 @@ struct FProjectedSplat
 
 // Screen-space ellipse axes of one splat; false when it is culled. DensityStep > 1 grows the survivors of
 // foveation thinning to keep their coverage; SHDensityStep picks the SH degree under AdaptiveSHQuality.
-bool ProjectSplat(uint SplatIndex, float4 A, float4 CenterWorld, float4 CenterClip, float DensityStep, float SHDensityStep, out FProjectedSplat Splat)
+bool ProjectSplat(uint SplatIndex, float4 A, float4 CenterWorld, float4 CenterClip, float3x3 BasisToWorld,
+	float3 CameraLocal, float DensityStep, float SHDensityStep, out FProjectedSplat Splat)
 {
 	Splat = (FProjectedSplat)0;
 	float4 B = SplatData[SplatIndex * 3u + 1u];
@@ -50,8 +58,7 @@ bool ProjectSplat(uint SplatIndex, float4 A, float4 CenterWorld, float4 CenterCl
 	float2 D[3];
 	[unroll] for (uint I = 0; I < 3; ++I)
 	{
-		float3 Basis = I == 0 ? float3(1, 0, 0) : (I == 1 ? float3(0, 1, 0) : float3(0, 0, 1));
-		float4 AxisWorldDelta = mul(float4(Basis, 0), LocalToWorld);
+		float4 AxisWorldDelta = float4(BasisToWorld[I], 0.0);
 		float4 AxisClipDelta = mul(AxisWorldDelta, WorldToClip);
 		D[I] = (AxisClipDelta.xy - CovarianceNdc * AxisClipDelta.w) / SafeW * 0.5 * ViewSize;
 	}
@@ -106,7 +113,6 @@ bool ProjectSplat(uint SplatIndex, float4 A, float4 CenterWorld, float4 CenterCl
 	}
 	if (SHScale > 0.0 && EffectiveSHDegree > 0)
 	{
-		float3 CameraLocal = mul(float4(ViewOrigin, 1), WorldToLocal).xyz;
 		float3 ViewColor = EvaluateSHRest(SplatIndex, normalize(A.xyz - CameraLocal), EffectiveSHDegree, false);
 		Color.rgb = max(0.0, Color.rgb + ViewColor * SHStrength);
 	}
@@ -166,7 +172,19 @@ void ProjectCS(uint3 DispatchThreadId : SV_DispatchThreadID)
 		return;
 	}
 
-	uint SplatIndex = UseCompact != 0 ? CompactedIndices[Index] : SortedIndices[Index];
+	uint SampleID = UseCompact != 0 ? CompactedIndices[Index] : SortedIndices[Index];
+#if MLSLABS_INSTANCE_PROJECT
+	uint Row;
+	uint SplatIndex = ResolveInstanceSample(SampleID, Row);
+	float4x4 LocalToWorld = transpose(float4x4(InstanceData[Row], InstanceData[Row + 1u],
+		InstanceData[Row + 2u], float4(0, 0, 0, 1)));
+	float3 CameraLocal = InstanceData[Row + 3u].xyz;
+	float InstanceDensity = float(SourceCount) / float(SamplesPerInstance);
+#else
+	uint SplatIndex = SampleID;
+	float3 CameraLocal = mul(float4(ViewOrigin, 1), WorldToLocal).xyz;
+	float InstanceDensity = 1.0;
+#endif
 	float4 A = SplatData[SplatIndex * 3u + 0u];
 	float4 CenterWorld = mul(float4(A.xyz, 1.0), LocalToWorld);
 	float4 CenterClip = mul(CenterWorld, WorldToClip);
@@ -193,7 +211,8 @@ void ProjectCS(uint3 DispatchThreadId : SV_DispatchThreadID)
 	}
 
 	FProjectedSplat Splat;
-	if (!ProjectSplat(SplatIndex, A, CenterWorld, CenterClip, FoveatedDensityStep, ZoneDensityStep, Splat))
+	if (!ProjectSplat(SplatIndex, A, CenterWorld, CenterClip, (float3x3)LocalToWorld, CameraLocal,
+		FoveatedDensityStep * InstanceDensity, ZoneDensityStep, Splat))
 	{
 		WriteDegenerate(OutIndex);
 		return;

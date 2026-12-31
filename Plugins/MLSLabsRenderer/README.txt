@@ -1,3 +1,12 @@
+Pro_V2.1.3.0
+1. Supports instanced rendering;
+2. Fix the stuttering issue when playing .mlslabs format on desktop;
+3. On Pico 4u, .mlslabs data with 100,000-level Gaussian points plays at a frame rate of 60fps+;
+4. Fixed the abnormal color banding issue when playing .mlslabs format data on Pico 4u.
+5. Significantly improve the rendering frame rate.
+6. Android side supports dialog login.
+7. Support login on pico.
+
 Pro_V2.1.2.1
 1. Compatible with Movie Render Queue. Supports rendering RGB images of Gaussian splatting and 3D content, as well as outputting Gaussian splatting RGBA images with alpha only.
 2. Optimized and improved the Android rendering frame rate. On the Pico 4U, the average rendering frame rate for 100,000-level Gaussian points has been increased to 45fps+.

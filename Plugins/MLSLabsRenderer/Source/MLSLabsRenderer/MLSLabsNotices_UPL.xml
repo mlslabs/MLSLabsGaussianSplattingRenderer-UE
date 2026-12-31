@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root xmlns:android="http://schemas.android.com/apk/res/android">
+    <gameActivityClassAdditions>
+        <insert><![CDATA[
+        public void AndroidThunkJava_MLSLabsNotice(final String message) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    android.widget.Toast.makeText(getApplicationContext(), message,
+                        android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+        ]]></insert>
+    </gameActivityClassAdditions>
+    <proguardAdditions>
+        <insert>
+            -keepclassmembers class com.epicgames.unreal.GameActivity {
+                public void AndroidThunkJava_MLSLabsNotice(java.lang.String);
+            }
+        </insert>
+    </proguardAdditions>
+</root>

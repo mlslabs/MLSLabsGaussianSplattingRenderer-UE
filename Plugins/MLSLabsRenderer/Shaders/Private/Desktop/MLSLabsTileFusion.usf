@@ -1,0 +1,71 @@
+// Copyright 2026 MaLanShan Audio & Video Laboratory. All Rights Reserved.
+
+#include "/Engine/Private/Common.ush"
+#include "/Plugin/MLSLabsRenderer/Private/MLSLabsFusionWeightCommon.ush"
+
+#if COMPUTESHADER
+RWTexture2D<float> RWWeight;
+groupshared uint MinGS, MaxGS, MinMesh, MaxMesh;
+
+// At 1:1 mapping every tap is within six pixels, plus rounding and
+// pixel-center offsets. Include an eight-pixel halo on all four sides.
+[numthreads(16, 16, 1)]
+void TileFusionCS(uint3 GroupId : SV_GroupID, uint Lane : SV_GroupIndex)
+{
+    // The original filter can sample into a padded scene texture at
+    // the right/bottom border. Do the full gather for those groups.
+    if (any(SceneDepthBufferSize > ViewSize) && any(float2(GroupId.xy * 16u + 24u) > ViewSize))
+    {
+        if (Lane == 0) RWWeight[GroupId.xy] = -1.f;
+        return;
+    }
+    if (Lane == 0)
+    {
+        MinGS = MinMesh = 0x7f7fffffu;
+        MaxGS = MaxMesh = 0u;
+    }
+    GroupMemoryBarrierWithGroupSync();
+
+    float2 Lo = asfloat(0x7f7fffffu);
+    float2 Hi = 0;
+    [unroll]
+    for (uint K = 0; K < 4; ++K)
+    {
+        uint I = Lane + K * 256u;
+        int2 Q = clamp(int2(GroupId.xy * 16u) + int2(I & 31u, I >> 5u) - 8, 0, int2(ViewSize) - 1);
+        float Z = GaussianFusionDepth.Load(int3(Q, 0)).r;
+        float G = MLSLabsSplatLinearDepthCm(img_depth.Load(int3(Q, 0)).r);
+        // Zero denotes a hole in the splat layer. Invalid mesh depths
+        // force the original per-pixel evaluation.
+        float2 D = float2(max(G, 0.f), (Z > 0 && isfinite(Z) && isfinite(G) && G != 0) ? Z : 0.f);
+        Lo = min(Lo, D);
+        Hi = max(Hi, D);
+    }
+    InterlockedMin(MinGS, asuint(Lo.x));
+    InterlockedMax(MaxGS, asuint(Hi.x));
+    InterlockedMin(MinMesh, asuint(Lo.y));
+    InterlockedMax(MaxMesh, asuint(Hi.y));
+    GroupMemoryBarrierWithGroupSync();
+    if (Lane != 0) return;
+
+    float ZMax = max(max(asfloat(MaxMesh), asfloat(MaxGS)), 1e-3f);
+    float Band = max(DepthSoftBandWorld, DepthSoftBandRelative * ZMax) * (1.f + FusionEdgeBandScale);
+    Band += 1e-4f + 1e-5f * max(ZMax, abs(DepthCompareBias));
+    bool Front = MinGS > 0 && (asfloat(MinMesh) + DepthCompareBias - asfloat(MaxGS)) > Band;
+    bool Back = MaxGS == 0 || (MinGS > 0 && (asfloat(MaxMesh) + DepthCompareBias - asfloat(MinGS)) < -Band);
+    RWWeight[GroupId.xy] = MinMesh > 0 && (Front || Back) ? (Front ? 1.f : 0.f) : -1.f;
+}
+#else
+Texture2D<float> TileWeight;
+
+void TileFusionPS(float4 SvPosition : SV_Position, out float OutWeight : SV_Target0)
+{
+    float2 LocalPos = SvPosition.xy - ViewRectMin;
+    float W = TileWeight.Load(int3(uint2(LocalPos) >> 4u, 0));
+    [branch]
+    if (W >= 0.f)
+        OutWeight = W;
+    else
+        OutWeight = MLSLabsGatherFusionWeight(LocalPos);
+}
+#endif
