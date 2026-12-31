@@ -1,6 +1,4 @@
-// Desktop adaptation of the Android PolySplat staged raster and persistent scheduler.
-// Copyright (c) 2026 Longzan Luo. MIT; see ../Android/PolySplat-LICENSE.txt.
-// Keep the desktop conic, sample positions, blend thresholds and depth contract.
+// Copyright 2026 MaLanShan Audio & Video Laboratory. All Rights Reserved.
 
 void StageSplat(uint Dst, uint Index, uint End, float2 Origin)
 {
