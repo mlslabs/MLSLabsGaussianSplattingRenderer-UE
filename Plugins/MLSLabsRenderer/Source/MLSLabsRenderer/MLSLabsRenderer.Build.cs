@@ -124,7 +124,12 @@ public class MLSLabsRenderer : ModuleRules
 
         if (Target.Platform == UnrealTargetPlatform.Android)
         {
-            // Windows 登录后导出的 MLSLabsAuthStorage.ini，随 APK 下发供 Pico/Android 首启免登录。
+            // Only the extension interface is needed. Keep the OpenXR runtime optional for PICOXR games.
+            PrivateIncludePathModuleNames.AddRange(new[] { "OpenXRHMD", "AugmentedReality", "XRBase", "HeadMountedDisplay" });
+            AddEngineThirdPartyPrivateStaticDependencies(Target, "OpenXR");
+            string ModulePath = Utils.MakePathRelativeTo(ModuleDirectory, Target.RelativeEnginePath);
+            AdditionalPropertiesForReceipt.Add("AndroidPlugin", Path.Combine(ModulePath, "MLSLabsNotices_UPL.xml"));
+            // Windows 登录后导出的 MLSLabsAuthStorage.ini，随 APK 下发供 Android 首启免登录。
             if (!Target.bBuildEditor && Target.ProjectFile != null)
             {
                 string PackagedAuthIni = Path.Combine(Target.ProjectFile.Directory.FullName, "Config", "Android", "MLSLabsAuthStorage.ini");

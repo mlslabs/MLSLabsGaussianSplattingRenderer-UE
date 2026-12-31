@@ -20,6 +20,11 @@ uint RangesMode;
 // the slice length inside it, so each slice start is found from its own pair.
 uint SliceShift;
 uint WorkCapacity;
+uint DenseThreshold;
+groupshared uint GTileStarts[257];
+groupshared uint GDenseItems;
+groupshared uint GLightItems;
+groupshared uint GBaseWork;
 
 uint LowerBoundTile(uint TargetTile, uint Pairs)
 {
@@ -42,10 +47,8 @@ uint LowerBoundTile(uint TargetTile, uint Pairs)
 	return Lo;
 }
 
-void AppendWork(uint Tile, uint Begin)
+void StoreWork(uint Slot, uint Tile, uint Begin)
 {
-	uint Slot;
-	InterlockedAdd(RWRasterArgs[0], 1u, Slot);
 	if (Slot < WorkCapacity)
 	{
 		RWTileWork[Slot * 2u] = Tile;
@@ -53,9 +56,15 @@ void AppendWork(uint Tile, uint Begin)
 	}
 }
 
-void AppendOccupiedTile(uint Tile, uint Begin)
+void AppendWork(uint Tile, uint Begin)
 {
-	AppendWork(Tile, Begin);
+	uint Slot;
+	InterlockedAdd(RWRasterArgs[0], 1u, Slot);
+	StoreWork(Slot, Tile, Begin);
+}
+
+void MarkOccupiedTile(uint Tile)
+{
 	uint TileX = Tile % TilesX;
 	uint TileY = Tile / TilesX;
 	InterlockedMin(RWTileBounds[0], TileX);
@@ -94,7 +103,8 @@ void TileRangesBoundaryScan(uint GroupIdX, uint GroupIndex, uint Pairs)
 			if (Tile < NumTiles)
 			{
 				RWTileRanges[Tile * 2u] = I;
-				AppendOccupiedTile(Tile, I);
+				MarkOccupiedTile(Tile);
+				AppendWork(Tile, I);
 			}
 			PrevTile = Tile;
 		}
@@ -121,16 +131,54 @@ void TileRangesCS(uint3 DispatchThreadId : SV_DispatchThreadID, uint3 GroupId : 
 		return;
 	}
 	uint Tile = DispatchThreadId.x;
-	if (Tile > NumTiles)
+	// The next lane's lower bound is this tile's end. Only one halo lookup
+	// per group; even the out-of-grid tail must participate in the barrier.
+	uint Begin = Tile <= NumTiles ? LowerBoundTile(Tile, Pairs) : Pairs;
+	GTileStarts[GroupIndex] = Begin;
+	if (GroupIndex == 0u)
 	{
+		GDenseItems = 0u;
+		GLightItems = 0u;
+	}
+	if (GroupIndex == 255u)
+		GTileStarts[256] = Tile + 1u <= NumTiles ? LowerBoundTile(Tile + 1u, Pairs) : Pairs;
+	GroupMemoryBarrierWithGroupSync();
+	if (Tile <= NumTiles) RWTileRanges[Tile] = Begin;
+	uint End = Tile < NumTiles ? GTileStarts[GroupIndex + 1u] : Begin;
+	if (DenseThreshold != 0u)
+	{
+		// Compact a 256-tile block into a single contiguous queue reservation.
+		// Heavy tiles lead each block. Raster and merge both use flat indices;
+		// no queue metadata or per-pixel remapping is needed by consumers.
+		uint Items = 0u, LocalSlot = 0u;
+		bool Heavy = End - Begin >= DenseThreshold;
+		if (End > Begin)
+		{
+			MarkOccupiedTile(Tile);
+			Items = SliceShift == 0u ? 1u : 1u + ((End - 1u) >> SliceShift) - (Begin >> SliceShift);
+			if (Heavy) InterlockedAdd(GDenseItems, Items, LocalSlot);
+			else InterlockedAdd(GLightItems, Items, LocalSlot);
+		}
+		GroupMemoryBarrierWithGroupSync();
+		if (GroupIndex == 0u)
+		{
+			uint Base;
+			InterlockedAdd(RWRasterArgs[0], GDenseItems + GLightItems, Base);
+			GBaseWork = Base;
+		}
+		GroupMemoryBarrierWithGroupSync();
+		uint Slot = GBaseWork + LocalSlot + (Heavy ? 0u : GDenseItems);
+		for (uint I = 0u; I < Items; ++I)
+		{
+			uint First = I == 0u ? Begin : ((Begin >> SliceShift) + I) << SliceShift;
+			StoreWork(Slot + I, Tile, First);
+		}
 		return;
 	}
-	uint Begin = LowerBoundTile(Tile, Pairs);
-	RWTileRanges[Tile] = Begin;
-	uint End = Tile < NumTiles ? LowerBoundTile(Tile + 1u, Pairs) : Begin;
 	if (End > Begin)
 	{
-		AppendOccupiedTile(Tile, Begin);
+		MarkOccupiedTile(Tile);
+		AppendWork(Tile, Begin);
 		if (SliceShift != 0u)
 		{
 			for (uint SliceBegin = ((Begin >> SliceShift) + 1u) << SliceShift; SliceBegin < End; SliceBegin += 1u << SliceShift)

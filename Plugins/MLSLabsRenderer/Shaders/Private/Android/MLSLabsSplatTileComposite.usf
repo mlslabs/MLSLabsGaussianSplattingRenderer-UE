@@ -52,8 +52,8 @@ float4 TileBoundsVS(uint VertexId : SV_VertexID) : SV_POSITION
 #endif
 
 #if PIXELSHADER
-// Premul rgb, coverage in alpha. Pico shows the camera where the submitted alpha is 1,
-// so the eye buffer gets 1-coverage: the person stays covered, empty pixels are the hole.
+// Convert premultiplied coverage to the eye buffer's transmittance convention:
+// alpha 0 for opaque pixels and 1 for full passthrough.
 void TileCompositePS(
 	in float4 SvPosition : SV_POSITION,
 	out float4 OutColor : SV_Target0)
